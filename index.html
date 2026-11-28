@@ -392,10 +392,16 @@
                     <h2 class="text-2xl md:text-3xl font-bold font-tajawal text-slate-900">مخزن الشرائح والسلع</h2>
                     <p class="text-slate-500 text-sm mt-1">مخزن موحد للشرائح وكل السلع؛ الشرائح نشاط أساسي ومصدر دخل رئيسي، ويمكن إضافة السلع وتعديلها وبيعها من نفس النظام.</p>
                 </div>
-                <button onclick="openAddSimModal()" class="glow-button px-5 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm">
-                    <i class="fa-solid fa-plus-circle"></i>
-                    <span>إضافة شرائح جديدة</span>
-                </button>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="openClearUnsoldSimsModal()" class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm shadow-md transition-all">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>تفريغ خزنة الشرائح</span>
+                    </button>
+                    <button onclick="openAddSimModal()" class="glow-button px-5 py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 text-sm">
+                        <i class="fa-solid fa-plus-circle"></i>
+                        <span>إضافة شرائح جديدة</span>
+                    </button>
+                </div>
             </div>
 
             <!-- Filter Controls -->
@@ -1067,6 +1073,29 @@
         </div>
     </div>
 
+    <!-- MODAL 8: CLEAR UNSOLD SIMS (تفريغ خزنة الشرائح) -->
+    <div id="clear-unsold-sims-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/30 backdrop-blur-md hidden">
+        <div class="glass-panel w-full max-w-md p-6 rounded-2xl border border-rose-200 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-rose-700 font-tajawal flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i> تفريغ خزنة الشرائح
+                </h3>
+                <button onclick="closeClearUnsoldSimsModal()" class="text-slate-400 hover:text-slate-700 text-lg"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div class="space-y-3 text-sm text-slate-700">
+                <p>سيتم حذف جميع الشرائح <strong class="text-rose-600">غير المباعة (النشطة وغير النشطة)</strong> نهائياً من المخزن، مع الإبقاء على سجل الشرائح المباعة.</p>
+                <div class="p-3 bg-rose-50 rounded-xl border border-rose-200 text-xs flex justify-between items-center">
+                    <span>عدد الشرائح غير المباعة التي سيتم حذفها:</span>
+                    <strong id="unsold-sims-delete-count" class="text-rose-700 text-base font-extrabold">0</strong>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <button onclick="closeClearUnsoldSimsModal()" class="px-4 py-2 rounded-xl text-slate-600 text-sm hover:bg-slate-100">إلغاء</button>
+                <button id="confirm-clear-sims-btn" onclick="submitClearUnsoldSims()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-5 py-2 rounded-xl text-sm shadow-md">تأكيد الحذف النهائي</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Application Script Logic & Firebase Integration -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -1603,6 +1632,47 @@
             } catch (err) {
                 console.error(err);
                 showToast('فشل تحديث حالة الشريحة', 'error');
+            }
+        }
+
+        function openClearUnsoldSimsModal() {
+            const unsoldCount = (window.state.sims || []).filter(s => s.status !== 'SOLD').length;
+            if (unsoldCount === 0) {
+                showToast('خزنة الشرائح فارغة بالفعل (لا توجد شرائح غير مباعة)', 'info');
+                return;
+            }
+            document.getElementById('unsold-sims-delete-count').textContent = unsoldCount;
+            document.getElementById('clear-unsold-sims-modal').classList.remove('hidden');
+        }
+
+        function closeClearUnsoldSimsModal() {
+            document.getElementById('clear-unsold-sims-modal').classList.add('hidden');
+        }
+
+        async function submitClearUnsoldSims() {
+            const unsoldSims = (window.state.sims || []).filter(s => s.status !== 'SOLD');
+            if (unsoldSims.length === 0) {
+                closeClearUnsoldSimsModal();
+                return;
+            }
+
+            const btn = document.getElementById('confirm-clear-sims-btn');
+            const originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'جاري التفريغ...';
+
+            try {
+                for (const sim of unsoldSims) {
+                    await window.fs.deleteDoc(window.fs.doc(window.dbInstance, "sims", sim.id));
+                }
+                showToast(`تم تفريغ خزنة الشرائح وحذف ${unsoldSims.length} شريحة غير مباعة بنجاح`);
+                closeClearUnsoldSimsModal();
+            } catch (err) {
+                console.error("Clear Unsold SIMs Error:", err);
+                showToast('حدث خطأ أثناء حذف الشرائح غير المباعة', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = originalText;
             }
         }
 
