@@ -162,6 +162,10 @@
                 <i class="fa-solid fa-handshake text-purple-600 w-6 text-center text-lg"></i>
                 <span>شرائح بالنسبة (المندوبين)</span>
             </button>
+            <button onclick="switchTab('pre-orders')" id="nav-pre-orders" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-slate-600 hover:text-sky-600 hover:bg-white/80 transition-all text-right w-full">
+                <i class="fa-solid fa-clock-rotate-left text-indigo-600 w-6 text-center text-lg"></i>
+                <span>طلبات مسبقة (شرائح)</span>
+            </button>
         </nav>
 
         <!-- زر تفريغ البيانات -->
@@ -747,7 +751,150 @@
             </div>
         </section>
 
+        <!-- TAB 9: PRE-ORDERS (طلبات مسبقة للشرائح - استلام مقدم وإمكانية الاسترجاع) -->
+        <section id="tab-pre-orders" class="tab-content hidden flex flex-col gap-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-bold font-tajawal text-slate-900">طلبات مسبقة للشرائح (حجز ودفع مقدم)</h2>
+                    <p class="text-slate-500 text-sm mt-1">استلام قيمة الشرائح مقدماً قبل التسليم، مع إمكانية إتمام التسليم أو إلغاء الطلب واسترجاع المبلغ للعميل</p>
+                </div>
+                <button onclick="openAddPreOrderModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
+                    <i class="fa-solid fa-plus-circle"></i>
+                    <span>تسجيل طلب مسبق جديد</span>
+                </button>
+            </div>
+
+            <!-- Pre-Orders Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="glass-card p-4 rounded-2xl flex items-center justify-between border-r-4 border-r-indigo-500">
+                    <div>
+                        <p class="text-xs text-indigo-600 font-semibold">طلبات قيد الانتظار</p>
+                        <h3 id="preorder-stat-pending" class="text-2xl font-extrabold text-slate-900 mt-1">0</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-hourglass-half"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-4 rounded-2xl flex items-center justify-between border-r-4 border-r-emerald-500">
+                    <div>
+                        <p class="text-xs text-emerald-600 font-semibold">إجمالي المبالغ المعلقة (أمانات)</p>
+                        <h3 id="preorder-stat-amount" class="text-2xl font-extrabold text-emerald-600 mt-1">0.00 SDG</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                    </div>
+                </div>
+                <div class="glass-card p-4 rounded-2xl flex items-center justify-between border-r-4 border-r-rose-500">
+                    <div>
+                        <p class="text-xs text-rose-600 font-semibold">طلبات فشلت / مسترجعة</p>
+                        <h3 id="preorder-stat-refunded" class="text-2xl font-extrabold text-rose-600 mt-1">0</h3>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-rotate-left"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pre-Orders Table -->
+            <div class="glass-panel rounded-2xl overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="font-bold text-slate-900 font-tajawal text-base">سجل الطلبات المسبقة للشرائح</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-right text-slate-700">
+                        <thead class="text-xs uppercase bg-indigo-50 text-indigo-900 font-bold">
+                            <tr>
+                                <th class="px-4 py-3">اسم العميل / الهاتف</th>
+                                <th class="px-4 py-3">الكمية المطلوبة</th>
+                                <th class="px-4 py-3">المبلغ المستلم</th>
+                                <th class="px-4 py-3">مكان الإيداع</th>
+                                <th class="px-4 py-3">الحالة</th>
+                                <th class="px-4 py-3">ملاحظات / التاريخ</th>
+                                <th class="px-4 py-3 text-center">إجراءات (تسليم / استرجاع)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pre-orders-table-body" class="divide-y divide-slate-100">
+                            <tr><td colspan="7" class="text-center py-6 text-slate-400">جاري تحميل الطلبات المسبقة...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
     </main>
+
+    <!-- MODAL 9: ADD PRE-ORDER (إضافة طلب مسبق لشرائح) -->
+    <div id="add-preorder-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/30 backdrop-blur-md hidden">
+        <div class="glass-panel w-full max-w-lg p-6 rounded-2xl border border-indigo-200 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-indigo-700 font-tajawal">تسجيل طلب مسبق لشرائح (استلام مقدم)</h3>
+                <button onclick="closeAddPreOrderModal()" class="text-slate-400 hover:text-slate-700 text-lg"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">اسم العميل ورقم التواصل *</label>
+                    <input type="text" id="modal-po-customer" placeholder="مثال: أحمد محمد - 0912345678" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-indigo-500 shadow-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">عدد الشرائح المطلوبة *</label>
+                        <input type="number" id="modal-po-qty" min="1" value="1" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-indigo-500 shadow-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">المبلغ المستلم مقدماً (SDG) *</label>
+                        <input type="number" id="modal-po-amount" min="1" placeholder="مثال: 5000" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-indigo-500 shadow-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">مكان إيداع القروش المستلمة *</label>
+                    <select id="modal-po-destination" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-indigo-500 shadow-sm">
+                        <option value="LIQUIDITY">السيولة الحالية (الكاش باليد)</option>
+                        <option value="TREASURY">الخزنة العامة</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">تفاصيل الطلب / ملاحظات (رقم وطني، نوع الشريحة...)</label>
+                    <input type="text" id="modal-po-note" placeholder="مثال: شريحة بيانات أو رقم وطني للتسجيل لاحقاً" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-indigo-500 shadow-sm">
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <button onclick="closeAddPreOrderModal()" class="px-4 py-2 rounded-xl text-slate-600 text-sm hover:bg-slate-100">إلغاء</button>
+                <button onclick="submitAddPreOrder()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-5 py-2 rounded-xl text-sm shadow-md">حفظ الطلب واستلام المبلغ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 10: REFUND PRE-ORDER (استرجاع مبلغ طلب مسبق فاشل) -->
+    <div id="refund-preorder-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/30 backdrop-blur-md hidden">
+        <div class="glass-panel w-full max-w-md p-6 rounded-2xl border border-rose-200 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-rose-700 font-tajawal">فشل الطلب واسترجاع القروش</h3>
+                <button onclick="closeRefundPreOrderModal()" class="text-slate-400 hover:text-slate-700 text-lg"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <input type="hidden" id="refund-po-id">
+            <div class="space-y-4">
+                <div class="p-3 bg-rose-50 rounded-xl border border-rose-200 text-xs space-y-1">
+                    <p>العميل: <strong id="refund-po-customer" class="text-slate-900"></strong></p>
+                    <p>المبلغ الواجب استرجاعه للعميل: <strong id="refund-po-amount-display" class="text-rose-700 font-bold text-sm"></strong></p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">خصم الاسترجاع من *</label>
+                    <select id="refund-po-source" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-rose-500 shadow-sm">
+                        <option value="LIQUIDITY">السيولة الحالية (الكاش باليد)</option>
+                        <option value="TREASURY">الخزنة العامة</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">سبب فشل الطلب / الاسترجاع *</label>
+                    <input type="text" id="refund-po-reason" placeholder="مثال: نفاد الشرائح / مشكلة في الرقم الوطني / إلغاء العميل" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-rose-500 shadow-sm">
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <button onclick="closeRefundPreOrderModal()" class="px-4 py-2 rounded-xl text-slate-600 text-sm hover:bg-slate-100">تراجع</button>
+                <button onclick="submitRefundPreOrder()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-5 py-2 rounded-xl text-sm shadow-md">تأكيد الاسترجاع والخصم</button>
+            </div>
+        </div>
+    </div>
 
     <!-- MODAL: ADD LIQUIDITY (إضافة سيولة يدوية مع تحديد المصدر) -->
     <div id="add-liquidity-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/30 backdrop-blur-md hidden">
@@ -1124,6 +1271,7 @@
             debts: [],
             ourDebts: [],
             commissionBatches: [],
+            preOrders: [],
             currentSaleType: 'SINGLE'
         };
 
@@ -1221,6 +1369,11 @@
                 renderCommissionBatchesTable();
             }, (error) => console.error("Error Commission Batches:", error));
 
+            window.fs.onSnapshot(window.fs.collection(window.dbInstance, "pre_orders"), (snapshot) => {
+                window.state.preOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderPreOrdersTable();
+            }, (error) => console.error("Error Pre-Orders:", error));
+
             switchTab('dashboard');
         }
 
@@ -1234,7 +1387,7 @@
             try {
                 showToast("جاري تفريغ البيانات من السحابة...", "info");
 
-                const collections = ["sims", "treasury", "liquidity", "debts", "our_debts", "commission_batches"];
+                const collections = ["sims", "treasury", "liquidity", "debts", "our_debts", "commission_batches", "pre_orders"];
                 for (const colName of collections) {
                     const snap = await window.fs.getDocs(window.fs.collection(window.dbInstance, colName));
                     for (const d of snap.docs) {
@@ -2295,194 +2448,244 @@
                 showToast('حدث خطأ أثناء تصفية الدفعة', 'error');
             }
         }
+
+        // ==================== PRE-ORDERS LOGIC (طلبات مسبقة للشرائح) ====================
+        function openAddPreOrderModal() {
+            document.getElementById('add-preorder-modal').classList.remove('hidden');
+        }
+
+        function closeAddPreOrderModal() {
+            document.getElementById('add-preorder-modal').classList.add('hidden');
+            document.getElementById('modal-po-customer').value = '';
+            document.getElementById('modal-po-qty').value = '1';
+            document.getElementById('modal-po-amount').value = '';
+            document.getElementById('modal-po-note').value = '';
+        }
+
+        async function submitAddPreOrder() {
+            const customer = document.getElementById('modal-po-customer').value.trim();
+            const qty = Number.parseInt(document.getElementById('modal-po-qty').value, 10) || 0;
+            const amount = Number(document.getElementById('modal-po-amount').value) || 0;
+            const destination = document.getElementById('modal-po-destination').value;
+            const note = document.getElementById('modal-po-note').value.trim();
+
+            if (!customer) {
+                showToast('يرجى إدخال اسم العميل', 'error');
+                return;
+            }
+            if (qty <= 0) {
+                showToast('يرجى إدخال كمية شرائح صحيحة', 'error');
+                return;
+            }
+            if (amount <= 0) {
+                showToast('يرجى إدخال المبلغ المستلم مقدماً', 'error');
+                return;
+            }
+
+            try {
+                await window.fs.addDoc(window.fs.collection(window.dbInstance, "pre_orders"), {
+                    customerName: customer,
+                    qty: qty,
+                    amount: amount,
+                    destination: destination,
+                    note: note || '-',
+                    status: 'PENDING',
+                    createdAt: window.fs.serverTimestamp()
+                });
+
+                if (destination === 'LIQUIDITY') {
+                    await window.fs.addDoc(window.fs.collection(window.dbInstance, "liquidity"), {
+                        type: 'IN',
+                        source: 'دفعة طلب مسبق (شرائح)',
+                        amount: amount,
+                        note: `طلب مسبق (${qty} شريحة) - العميل: ${customer}`,
+                        createdAt: window.fs.serverTimestamp()
+                    });
+                } else {
+                    await window.fs.addDoc(window.fs.collection(window.dbInstance, "treasury"), {
+                        type: 'IN',
+                        amount: amount,
+                        note: `دفعة طلب مسبق (${qty} شريحة) - العميل: ${customer}`,
+                        createdAt: window.fs.serverTimestamp()
+                    });
+                }
+
+                showToast('تم تسجيل الطلب المسبق وإضافة المبلغ للحساب بنجاح');
+                closeAddPreOrderModal();
+            } catch (err) {
+                console.error("Pre-order Error:", err);
+                showToast('حدث خطأ أثناء تسجيل الطلب المسبق', 'error');
+            }
+        }
+
+        async function fulfillPreOrder(poId) {
+            const po = (window.state.preOrders || []).find(p => p.id === poId);
+            if (!po || po.status !== 'PENDING') return;
+
+            const activeSims = (window.state.sims || []).filter(s => s.status === 'ACTIVE');
+            if (activeSims.length < po.qty) {
+                showToast(`عذراً، الشرائح النشطة بالمخزن (${activeSims.length}) أقل من الكمية المطلوبة (${po.qty})`, 'error');
+                return;
+            }
+
+            try {
+                const simsToDeliver = activeSims.slice(0, po.qty);
+                for (const sim of simsToDeliver) {
+                    await window.fs.updateDoc(window.fs.doc(window.dbInstance, "sims", sim.id), {
+                        status: 'SOLD',
+                        soldAt: window.fs.serverTimestamp(),
+                        soldTo: `طلب مسبق: ${po.customerName}`
+                    });
+                }
+
+                await window.fs.updateDoc(window.fs.doc(window.dbInstance, "pre_orders", poId), {
+                    status: 'COMPLETED',
+                    completedAt: window.fs.serverTimestamp()
+                });
+
+                showToast(`تم تسليم ${po.qty} شريحة للعميل ${po.customerName} وخصمها من المخزن`);
+            } catch (err) {
+                console.error("Fulfill Pre-order Error:", err);
+                showToast('حدث خطأ أثناء إتمام التسليم', 'error');
+            }
+        }
+
+        function openRefundPreOrderModal(poId) {
+            const po = (window.state.preOrders || []).find(p => p.id === poId);
+            if (!po) return;
+
+            document.getElementById('refund-po-id').value = po.id;
+            document.getElementById('refund-po-customer').textContent = po.customerName;
+            document.getElementById('refund-po-amount-display').textContent = Number(po.amount).toLocaleString() + ' SDG';
+            document.getElementById('refund-po-source').value = po.destination || 'LIQUIDITY';
+            document.getElementById('refund-po-reason').value = '';
+            document.getElementById('refund-preorder-modal').classList.remove('hidden');
+        }
+
+        function closeRefundPreOrderModal() {
+            document.getElementById('refund-preorder-modal').classList.add('hidden');
+        }
+
+        async function submitRefundPreOrder() {
+            const poId = document.getElementById('refund-po-id').value;
+            const source = document.getElementById('refund-po-source').value;
+            const reason = document.getElementById('refund-po-reason').value.trim();
+
+            const po = (window.state.preOrders || []).find(p => p.id === poId);
+            if (!po || po.status !== 'PENDING') return;
+
+            if (!reason) {
+                showToast('يرجى كتابة سبب فشل الطلب والاسترجاع', 'error');
+                return;
+            }
+
+            const refundAmount = Number(po.amount) || 0;
+
+            if (source === 'LIQUIDITY') {
+                const available = currentHandLiquidity();
+                if (refundAmount > available) {
+                    showToast(`السيولة باليد (${available.toLocaleString()} SDG) لا تكفي للاسترجاع`, 'error');
+                    return;
+                }
+            }
+
+            try {
+                if (source === 'LIQUIDITY') {
+                    await window.fs.addDoc(window.fs.collection(window.dbInstance, "liquidity"), {
+                        type: 'OUT',
+                        source: 'استرجاع طلب مسبق فاشل',
+                        amount: refundAmount,
+                        note: `استرجاع للعميل: ${po.customerName} - السبب: ${reason}`,
+                        createdAt: window.fs.serverTimestamp()
+                    });
+                } else {
+                    await window.fs.addDoc(window.fs.collection(window.dbInstance, "treasury"), {
+                        type: 'OUT',
+                        amount: refundAmount,
+                        note: `استرجاع طلب مسبق فاشل للعميل: ${po.customerName} - السبب: ${reason}`,
+                        createdAt: window.fs.serverTimestamp()
+                    });
+                }
+
+                await window.fs.updateDoc(window.fs.doc(window.dbInstance, "pre_orders", poId), {
+                    status: 'REFUNDED',
+                    refundReason: reason,
+                    refundedAt: window.fs.serverTimestamp()
+                });
+
+                showToast(`تم تسجيل فشل الطلب واسترجاع ${refundAmount.toLocaleString()} SDG للعميل بنجاح`);
+                closeRefundPreOrderModal();
+            } catch (err) {
+                console.error("Refund Pre-order Error:", err);
+                showToast('حدث خطأ أثناء تنفيذ الاسترجاع', 'error');
+            }
+        }
+
+        function renderPreOrdersTable() {
+            const tbody = document.getElementById('pre-orders-table-body');
+            if (!tbody) return;
+
+            const list = window.state.preOrders || [];
+            const pendingList = list.filter(p => p.status === 'PENDING');
+            const refundedList = list.filter(p => p.status === 'REFUNDED');
+            const pendingAmount = pendingList.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+
+            const statPending = document.getElementById('preorder-stat-pending');
+            const statAmount = document.getElementById('preorder-stat-amount');
+            const statRefunded = document.getElementById('preorder-stat-refunded');
+            if (statPending) statPending.textContent = pendingList.length;
+            if (statAmount) statAmount.textContent = pendingAmount.toLocaleString('ar-SD') + ' SDG';
+            if (statRefunded) statRefunded.textContent = refundedList.length;
+
+            const sorted = [...list].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+            if (sorted.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-500">لا توجد طلبات مسبقة مسجلة حالياً</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = sorted.map(po => {
+                let statusBadge = '';
+                if (po.status === 'PENDING') {
+                    statusBadge = `<span class="px-2.5 py-1 text-xs rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-semibold">قيد الانتظار (مدفوع)</span>`;
+                } else if (po.status === 'COMPLETED') {
+                    statusBadge = `<span class="px-2.5 py-1 text-xs rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold">تم التسليم بنجاح</span>`;
+                } else {
+                    statusBadge = `<span class="px-2.5 py-1 text-xs rounded-full bg-rose-100 text-rose-700 border border-rose-200 font-semibold">فشل / تم الاسترجاع</span>`;
+                }
+
+                const destLabel = po.destination === 'TREASURY' ? 'الخزنة العامة' : 'السيولة باليد';
+                const dateStr = po.createdAt?.seconds ? new Date(po.createdAt.seconds * 1000).toLocaleDateString('ar-SD') : 'الآن';
+                const extraNote = po.status === 'REFUNDED' && po.refundReason ? `سبب الإلغاء: ${po.refundReason}` : (po.note || '-');
+
+                return `
+                    <tr class="hover:bg-white/60 transition-all">
+                        <td class="px-4 py-3 font-bold text-slate-900">${po.customerName}</td>
+                        <td class="px-4 py-3 font-bold text-indigo-700">${po.qty} شريحة</td>
+                        <td class="px-4 py-3 font-bold text-emerald-700">${Number(po.amount).toLocaleString()} SDG</td>
+                        <td class="px-4 py-3 text-xs text-slate-600">${destLabel}</td>
+                        <td class="px-4 py-3">${statusBadge}</td>
+                        <td class="px-4 py-3 text-xs text-slate-500">
+                            <div>${extraNote}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">${dateStr}</div>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            ${po.status === 'PENDING' ? `
+                                <div class="flex items-center justify-center gap-2">
+                                    <button onclick="fulfillPreOrder('${po.id}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs shadow-sm transition-all">
+                                        <i class="fa-solid fa-check"></i> تسليم الشريحة
+                                    </button>
+                                    <button onclick="openRefundPreOrderModal('${po.id}')" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg text-xs shadow-sm transition-all">
+                                        <i class="fa-solid fa-rotate-left"></i> فشل واسترجاع
+                                    </button>
+                                </div>
+                            ` : `<span class="text-xs text-slate-400">مغلق</span>`}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
     </script>
 
 <style>
-.mg-chart-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;min-width:0;box-shadow:0 4px 14px #0f172a08}
-.mg-chart-card h4{font-weight:800;font-size:14px;margin-bottom:12px;color:#1e293b}
-.mg-chart{min-height:210px;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.mg-chart svg{width:100%;height:210px;display:block;overflow:visible}
-.mg-empty{font-size:12px;color:#94a3b8;text-align:center;padding:45px 8px}
-.mg-kpi{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px}
-.mg-kpi span{font-size:11px;color:#64748b;display:block}.mg-kpi b{font-size:18px;font-weight:900;display:block;margin-top:5px}
-@keyframes mgPulse{0%,100%{opacity:1}50%{opacity:.45}}.mg-danger-pulse{animation:mgPulse 1.25s infinite}
-
-.mg-section{background:rgba(255,255,255,.72);border:1px solid #dbeafe;border-radius:18px;padding:20px;box-shadow:0 5px 18px #0f172a0a}
-.mg-input{width:100%;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;font:inherit;font-size:13px}
-.mg-btn{background:#2563eb;color:#fff;border-radius:10px;padding:10px 15px;font-weight:700;font-size:13px}
-.mg-btn.red{background:#dc2626}.mg-btn.green{background:#059669}.mg-table{width:100%;font-size:13px;text-align:right}.mg-table th,.mg-table td{padding:10px;border-bottom:1px solid #e2e8f0;white-space:nowrap}
-.mg-stat{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:15px}
-.mg-bar{height:10px;border-radius:10px;background:#e2e8f0;overflow:hidden}.mg-bar>i{display:block;height:100%;background:#2563eb}
-</style>
-
-<script>
-(function(){
- const $=id=>document.getElementById(id), money=n=>(Number(n)||0).toLocaleString('ar-SD')+' SDG';
- const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const state={products:[],generalSales:[],commodityDebts:[],accounts:[],accountMoves:[]};
- const db=()=>window.dbInstance, fs=()=>window.fs;
- const col=n=>fs().collection(db(),n), add=(n,d)=>fs().addDoc(col(n),{...d,createdAt:fs().serverTimestamp()});
- function toast(m,type='success'){if(typeof showToast==='function')showToast(m,type);else alert(m)}
- function nav(id,label,icon){const n=document.createElement('button');n.id='nav-'+id;n.className='nav-item flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-slate-600 hover:text-sky-600 hover:bg-white/80 transition-all text-right w-full';n.innerHTML=`<i class="fa-solid ${icon} text-sky-500 w-6 text-center text-lg"></i><span>${label}</span>`;n.onclick=()=>switchTab(id);$('sidebar').querySelector('nav').append(n)}
- function section(id,html){const d=document.createElement('section');d.id='tab-'+id;d.className='tab-content hidden flex flex-col gap-5';d.innerHTML=html;$('sidebar').nextElementSibling.append(d)}
- 
- nav('commodity-debts','الديون السلعية','fa-box-open');
- nav('accounts','الحسابات','fa-building-columns');
- nav('financial-health','الاستقرار المالي','fa-chart-line');
- nav('reports','التقارير المالية','fa-file-chart-column');
- 
- section('commodity-debts',`<h2 class="text-2xl font-bold">الديون السلعية</h2><p class="text-sm text-slate-500">التزامات أو مستحقات بوحدات ومواد، وليس مبالغ نقدية فقط</p><div class="mg-section grid md:grid-cols-2 gap-3"><label class="text-sm">نوع الدين<select id="cd-kind" class="mg-input mt-1"><option value=" علينا">دين سلعي علينا (نرد بضاعة)</option><option value=" لنا">دين سلعي لنا (نستلم بضاعة)</option></select></label><label class="text-sm">اسم الجهة<input id="cd-party" class="mg-input mt-1" placeholder="المورد / العميل"></label><label class="text-sm">وصف السلعة<input id="cd-item" class="mg-input mt-1" placeholder="مثلاً: 20 شريحة / 5 أجهزة"></label><label class="text-sm">الكمية<input id="cd-qty" type="number" min="0.01" step="any" class="mg-input mt-1"></label><label class="text-sm">قيمة تقديرية للوحدة<input id="cd-value" type="number" min="0" class="mg-input mt-1"></label><label class="text-sm">تاريخ الاستحقاق<input id="cd-due" type="date" class="mg-input mt-1"></label><button id="cd-add" class="mg-btn md:col-span-2">تسجيل الدين السلعي</button></div><div class="mg-section overflow-x-auto"><table class="mg-table"><thead><tr><th>النوع</th><th>الجهة</th><th>السلعة</th><th>الكمية</th><th>القيمة التقديرية</th><th>الاستحقاق</th><th>الحالة</th></tr></thead><tbody id="cd-list"></tbody></table></div>`);
- section('accounts',`<h2 class="text-2xl font-bold">الحسابات المالية</h2><p class="text-sm text-slate-500">إنشاء حسابات نقدية أو بنكية أو محافظ ومتابعة أرصدتها وحركاتها</p><div class="mg-section grid md:grid-cols-3 gap-3"><input id="a-name" class="mg-input" placeholder="اسم الحساب (بنك / محفظة / نقدية)"><select id="a-type" class="mg-input"><option>نقدية</option><option>حساب بنكي</option><option>محفظة إلكترونية</option><option>رأس مال</option><option>أخرى</option></select><input id="a-opening" type="number" min="0" class="mg-input" placeholder="الرصيد الافتتاحي"><button id="a-add" class="mg-btn">إضافة حساب</button></div><div class="mg-section"><h3 class="font-bold mb-3">تسجيل حركة حساب</h3><div class="grid md:grid-cols-4 gap-3"><select id="am-account" class="mg-input"></select><select id="am-type" class="mg-input"><option value="IN">إيداع / وارد</option><option value="OUT">سحب / منصرف</option></select><input id="am-amount" type="number" min="0.01" class="mg-input" placeholder="المبلغ"><input id="am-note" class="mg-input" placeholder="البيان"><button id="am-add" class="mg-btn green">حفظ الحركة</button></div></div><div id="a-list" class="grid md:grid-cols-3 gap-3"></div><div class="mg-section overflow-x-auto"><table class="mg-table"><thead><tr><th>الحساب</th><th>الحركة</th><th>المبلغ</th><th>البيان</th><th>التاريخ</th></tr></thead><tbody id="am-list"></tbody></table></div>`);
- section('financial-health',`<h2 class="text-2xl font-bold">المؤشر المالي لشركة Monty Go SDN</h2><p class="text-sm text-slate-500">قراءة تقديرية لحالة الشركة اعتماداً على البيانات المسجلة داخل النظام، وليست تقييماً محاسبياً مدققاً</p><div id="fh-alert" class="mg-section border-r-4"></div><div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3" id="fh-stats"></div><div class="mg-section"><h3 class="font-bold mb-3">مؤشر صافي المركز المالي</h3><div id="fh-chart" class="flex items-end gap-3 h-44 border-b border-slate-200 pb-2"></div><p class="text-xs text-slate-500 mt-3">الأعمدة توضح توزيع الأصول والالتزامات المسجلة حالياً، ولا تمثل تاريخاً سابقاً قبل توفر بياناته.</p></div><div class="mg-section"><h3 class="font-bold mb-3">نبضات التحذير</h3><div id="fh-warnings" class="space-y-2 text-sm"></div></div>`);
- section('reports',`<h2 class="text-2xl font-bold">التقارير المالية</h2><p class="text-sm text-slate-500">ملخص المخزون والسيولة والديون والمبيعات المسجلة</p><div class="grid md:grid-cols-2 gap-3" id="report-cards"></div><div class="mg-section"><button id="report-export" class="mg-btn">تنزيل تقرير CSV</button><span class="text-xs text-slate-500 mr-3">يشمل السلع والمبيعات والديون السلعية والحسابات</span></div>`);
- 
- function listen(name,key,render){fs().onSnapshot(col(name),snap=>{state[key]=snap.docs.map(d=>({id:d.id,...d.data()}));render();financial();},e=>console.error(name,e))}
- 
- function renderProducts(){ window.montyProducts=state.products; renderUnifiedInventory(); const sel=$('sale-product-select'); if(sel){const old=sel.value;sel.innerHTML='<option value="">اختر سلعة</option>'+state.products.map(p=>`<option value="${p.id}">${esc(p.name)} — متاح ${p.qty}</option>`).join('');if(state.products.some(p=>p.id===old))sel.value=old;} }
- function renderUnifiedInventory(){
-   if(!$('inv-goods-list'))return;
-   $('inv-goods-list').innerHTML=state.products.map(p=>`<tr><td class="p-2 font-bold">${esc(p.name)}</td><td class="p-2">${money(p.cost)}</td><td class="p-2">${money(p.price)}</td><td class="p-2">${p.qty}</td><td class="p-2"><button onclick="editNumericRecord('products','${p.id}','cost',${Number(p.cost||0)},'التكلفة')" class="text-sky-600">تعديل التكلفة</button> · <button onclick="editNumericRecord('products','${p.id}','price',${Number(p.price||0)},'سعر البيع')" class="text-sky-600">السعر</button> · <button onclick="editNumericRecord('products','${p.id}','qty',${Number(p.qty||0)},'الكمية')" class="text-sky-600">الكمية</button></td></tr>`).join('')||'<tr><td colspan="5" class="p-3 text-slate-400">لا توجد سلع مضافة بعد</td></tr>';
-   const sel=$('sale-product-select');if(sel){const old=sel.value;sel.innerHTML='<option value="">اختر سلعة</option>'+state.products.map(p=>`<option value="${p.id}">${esc(p.name)} — متاح ${p.qty}</option>`).join('');if(state.products.some(p=>p.id===old))sel.value=old;}
- }
- function renderSales(){window.montyGeneralSales=state.generalSales;if(!$('gs-list'))return;$('gs-list').innerHTML=state.generalSales.slice().sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).map(x=>`<tr><td>${x.createdAt?.seconds?new Date(x.createdAt.seconds*1000).toLocaleDateString('ar'): 'الآن'}</td><td>${esc(x.productName)}</td><td>${esc(x.customer)}</td><td>${x.qty}</td><td>${money(x.total)} <button onclick="editNumericRecord('general_sales','${x.id}','total',${Number(x.total||0)},'إجمالي البيع')" class="text-sky-600">✎</button></td><td>${money(x.paid)} <button onclick="editNumericRecord('general_sales','${x.id}','paid',${Number(x.paid||0)},'المبلغ المدفوع')" class="text-sky-600">✎</button></td><td>${money(x.remaining)} <button onclick="editNumericRecord('general_sales','${x.id}','remaining',${Number(x.remaining||0)},'المتبقي')" class="text-sky-600">✎</button></td></tr>`).join('')||'<tr><td colspan="7">لا توجد مبيعات عامة مسجلة</td></tr>'}
- function renderCD(){if(!$('cd-list'))return;$('cd-list').innerHTML=state.commodityDebts.map(x=>`<tr><td>${x.kind==='OUT'?'علينا':'لنا'}</td><td>${esc(x.party)}</td><td>${esc(x.item)}</td><td>${x.qty} <button onclick="editNumericRecord('commodity_debts','${x.id}','qty',${Number(x.qty||0)},'كمية الدين السلعي')" class="text-sky-600">✎</button></td><td>${money(x.qty*x.unitValue)} <button onclick="editNumericRecord('commodity_debts','${x.id}','unitValue',${Number(x.unitValue||0)},'قيمة الوحدة')" class="text-sky-600">✎</button></td><td>${esc(x.due||'—')}</td><td>${x.status==='DONE'?'تمت التسوية':'مفتوح'}</td></tr>`).join('')||'<tr><td colspan="7">لا توجد ديون سلعية</td></tr>'}
- function renderAccounts(){if(!$('a-list'))return;$('a-list').innerHTML=state.accounts.map(a=>{let bal=Number(a.opening)||0;state.accountMoves.filter(m=>m.accountId===a.id).forEach(m=>bal+=m.type==='IN'?Number(m.amount):-Number(m.amount));return `<div class="mg-stat"><b>${esc(a.name)}</b><p class="text-xs text-slate-500">${esc(a.type)}</p><strong class="text-xl">${money(bal)}</strong><div class="mt-2"><button onclick="editNumericRecord('accounts','${a.id}','opening',${Number(a.opening||0)},'الرصيد الافتتاحي')" class="text-xs text-sky-600">تعديل الرصيد الافتتاحي</button></div></div>`}).join('')||'<div>لم تتم إضافة حسابات بعد</div>'; $('am-account').innerHTML=state.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');$('am-list').innerHTML=state.accountMoves.map(m=>`<tr><td>${esc(state.accounts.find(a=>a.id===m.accountId)?.name||'حساب محذوف')}</td><td>${m.type==='IN'?'وارد':'منصرف'}</td><td>${money(m.amount)} <button onclick="editNumericRecord('account_moves','${m.id}','amount',${Number(m.amount||0)},'مبلغ حركة الحساب')" class="text-sky-600">✎</button></td><td>${esc(m.note)}</td><td>${m.createdAt?.seconds?new Date(m.createdAt.seconds*1000).toLocaleString('ar'):'—'}</td></tr>`).join('')||'<tr><td colspan="5">لا توجد حركات</td></tr>'}
- 
- function nums(){
-   const st = window.state || {liquidity:[], treasury:[], sims:[], debts:[], ourDebts:[]};
-   let cash=[...(st.liquidity||[])].reduce((v,x)=>v+(x.type==='OUT'?-1:1)*(Number(x.amount)||0),0)+[...(st.treasury||[])].reduce((v,x)=>v+(x.type==='OUT'?-1:1)*(Number(x.amount)||0),0);
-   let acct=state.accounts.reduce((v,a)=>v+(Number(a.opening)||0),0)+state.accountMoves.reduce((v,m)=>v+(m.type==='OUT'?-1:1)*(Number(m.amount)||0),0);
-   let stock=state.products.reduce((v,p)=>v+(Number(p.qty)||0)*(Number(p.cost)||0),0)+ (st.sims||[]).filter(x=>x.status==='ACTIVE').reduce((v,x)=>v+(Number(x.cost)||0),0);
-   let recv=(st.debts||[]).reduce((v,x)=>v+(Number(x.remainingAmount)||0),0);
-   let payable=(st.ourDebts||[]).reduce((v,x)=>v+(Number(x.remainingAmount)||0),0);
-   let cdRecv=state.commodityDebts.filter(x=>x.kind==='IN'&&x.status!=='DONE').reduce((v,x)=>v+(Number(x.qty)||0)*(Number(x.unitValue)||0),0);
-   let cdPay=state.commodityDebts.filter(x=>x.kind==='OUT'&&x.status!=='DONE').reduce((v,x)=>v+(Number(x.qty)||0)*(Number(x.unitValue)||0),0);
-   return {cash,acct,stock,recv:recv+cdRecv,payable:payable+cdPay,assets:cash+acct+stock+recv+cdRecv,liabs:payable+cdPay,net:cash+acct+stock+recv+cdRecv-payable-cdPay};
- }
- 
- function chartEmpty(id,msg='لا توجد بيانات كافية للرسم بعد'){if($(id))$(id).innerHTML=`<div class="mg-empty">${msg}</div>`}
- function svgBars(id,items){
-   if(!$(id))return;
-   if(!items.length){chartEmpty(id);return}
-   const W=520,H=210,base=174,max=Math.max(1,...items.map(x=>Math.abs(Number(x.v)||0)));
-   let step=(W-44)/items.length;
-   let bars=items.map((x,i)=>{
-     let val=Number(x.v)||0;
-     let h=Math.max(2,Math.abs(val)/max*135),xx=26+i*step+step*.18,yy=base-h;
-     return `<rect x="${xx}" y="${yy}" width="${step*.64}" height="${h}" rx="5" fill="${x.c||'#2563eb'}"/><text x="${xx+step*.32}" y="${Math.max(12,yy-5)}" text-anchor="middle" font-size="10" fill="#475569">${shortMoney(val)}</text><text x="${xx+step*.32}" y="194" text-anchor="middle" font-size="10" fill="#64748b">${esc(x.l)}</text>`;
-   }).join('');
-   $(id).innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img"><line x1="18" y1="${base}" x2="${W-10}" y2="${base}" stroke="#cbd5e1"/>${bars}</svg>`;
- }
- function shortMoney(v){let a=Math.abs(Number(v)||0);return a>=1e6?(a/1e6).toFixed(1)+'م':a>=1e3?(a/1e3).toFixed(0)+'أ':a.toFixed(0)}
- 
- function renderExecutiveCharts(){
-   if(!$('chart-cashflow'))return;
-   const st = window.state || {liquidity:[], treasury:[], ourDebts:[], sims:[]};
-   let all=[...(st.liquidity||[]),...(st.treasury||[])];
-   let days=[];
-   for(let i=6;i>=0;i--){
-     let d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);
-     let key=d.toISOString().slice(0,10);
-     let xs=all.filter(x=>{let t=x.createdAt?.seconds?new Date(x.createdAt.seconds*1000):null;return t&&t.toISOString().slice(0,10)===key});
-     let v=xs.reduce((a,x)=>a+(x.type==='OUT'?-1:1)*(Number(x.amount)||0),0);
-     days.push({l:d.toLocaleDateString('ar',{weekday:'short'}),v,c:v<0?'#dc2626':'#0d9488'});
-   }
-   svgBars('chart-cashflow',days);
-   
-   let gs=state.generalSales||[],gross=gs.reduce((a,x)=>a+(Number(x.total)||0),0),paid=gs.reduce((a,x)=>a+(Number(x.paid)||0),0);
-   let moneyIn=all.filter(x=>x.type==='IN').reduce((a,x)=>a+(Number(x.amount)||0),0);
-   svgBars('chart-sales',[{l:'مبيعات السلع',v:gross,c:'#2563eb'},{l:'محصل سلع',v:paid,c:'#0d9488'},{l:'إجمالي الواردات',v:moneyIn,c:'#7c3aed'}]);
-   
-   let n=nums();
-   let our=(st.ourDebts||[]).reduce((a,x)=>a+(Number(x.remainingAmount)||0),0)+state.commodityDebts.filter(x=>x.kind==='OUT'&&x.status!=='DONE').reduce((a,x)=>a+(Number(x.qty)||0)*(Number(x.unitValue)||0),0);
-   svgBars('chart-debts',[{l:'ديون لنا',v:n.recv,c:'#0d9488'},{l:'ديون علينا',v:our,c:'#dc2626'}]);
-   svgBars('chart-assets',[{l:'سيولة',v:n.cash,c:'#0d9488'},{l:'حسابات',v:n.acct,c:'#0ea5e9'},{l:'مخزون',v:n.stock,c:'#2563eb'},{l:'التزامات',v:n.liabs,c:'#dc2626'}]);
-   
-   let stockItems=state.products.map(p=>({l:(p.name||'سلعة').slice(0,9),v:(Number(p.qty)||0)*(Number(p.cost)||0),c:'#7c3aed'}));
-   let simVal=(st.sims||[]).filter(x=>x.status==='ACTIVE').reduce((a,x)=>a+(Number(x.cost)||0),0);
-   if(simVal>0)stockItems.unshift({l:'شرائح نشطة',v:simVal,c:'#0ea5e9'});
-   svgBars('chart-stock',stockItems.slice(0,8));
-   
-   let net=n.net,ratio=n.liabs?n.assets/n.liabs:2,score=Math.max(0,Math.min(100,Math.round((net>=0?55:20)+Math.min(30,ratio*15)+(n.cash+n.acct>n.liabs?15:0))));
-   let danger=net<0||n.cash+n.acct<0||n.liabs>n.cash+n.acct;
-   let col=danger?'#dc2626':score<65?'#d97706':'#059669';
-   $('chart-stability').innerHTML=`<div class="w-full"><div class="flex items-center justify-between mb-3"><b class="text-3xl" style="color:${col}">${score}/100</b><span class="text-xs font-bold ${danger?'mg-danger-pulse text-rose-600':'text-emerald-700'}">${danger?'⚠ خطر مالي':'● قراءة مستقرة مبدئياً'}</span></div><div class="h-4 bg-slate-100 rounded-full overflow-hidden"><div style="width:${score}%;height:100%;background:${col};border-radius:20px;transition:width .4s"></div></div><div class="flex justify-between text-[10px] text-slate-400 mt-2"><span>انهيار</span><span>حذر</span><span>استقرار</span></div><p class="text-xs text-slate-500 mt-4">المؤشر تقديري مبني على الأرصدة المسجلة وليس تصنيفاً ائتمانياً أو تدقيقاً محاسبياً.</p></div>`;
-   $('exec-kpis').innerHTML=[['إجمالي مبيعات السلع',money(gross)],['إجمالي الواردات النقدية',money(moneyIn)],['صافي المركز المالي',money(n.net)],['عدد السلع المسجلة',state.products.length+' سلعة']].map(x=>`<div class="mg-kpi"><span>${x[0]}</span><b>${x[1]}</b></div>`).join('');
- }
- 
- function financial(){
-   const status=$('analysis-status');
-   try{
-     const n=nums();
-     const ratio=n.liabs>0?n.assets/n.liabs:Infinity;
-     const level=n.net<0?'مركز مالي سالب':(n.cash+n.acct)<0?'عجز سيولة':ratio<1.2?'مخاطر مالية مرتفعة':ratio<1.8?'استقرار هش':'استقرار مبدئي';
-     const color=n.net<0?'#dc2626':ratio<1.2?'#ea580c':'#059669';
-     
-     if($('fh-alert')){
-       $('fh-alert').style.borderRightColor=color;
-       $('fh-alert').innerHTML=`<div class="flex justify-between flex-wrap gap-2"><div><span class="text-xs text-slate-500">الحالة التقديرية الحالية</span><h3 class="text-2xl font-extrabold" style="color:${color}">${level}</h3></div><div class="text-left"><span class="text-xs text-slate-500">صافي المركز المالي</span><h3 class="text-2xl font-extrabold" style="color:${color}">${money(n.net)}</h3></div></div>`;
-     }
-     if($('fh-stats')){
-       $('fh-stats').innerHTML=[['السيولة المسجلة',money(n.cash+n.acct)],['قيمة المخزون',money(n.stock)],['الديون لنا',money(n.recv)],['الالتزامات علينا',money(n.liabs)]].map(x=>`<div class="mg-stat"><p class="text-xs text-slate-500">${x[0]}</p><b class="text-xl">${x[1]}</b></div>`).join('');
-     }
-     if($('fh-chart')){
-       const vals=[['السيولة',n.cash+n.acct,'#0d9488'],['المخزون',n.stock,'#2563eb'],['مستحقات لنا',n.recv,'#7c3aed'],['التزامات',n.liabs,'#dc2626']];
-       const max=Math.max(1,...vals.map(x=>Math.abs(Number(x[1])||0)));
-       $('fh-chart').innerHTML=vals.map(x=>`<div class="flex-1 flex flex-col justify-end items-center h-full gap-2"><b class="text-xs">${money(x[1])}</b><div style="height:${Math.max(3,Math.abs(x[1])/max*95)}%;width:70%;background:${x[2]};border-radius:8px 8px 0 0"></div><span class="text-xs">${x[0]}</span></div>`).join('');
-     }
-     if($('fh-warnings')){
-       const warnings=[];
-       if(n.cash+n.acct<0)warnings.push('رصيد السيولة المحسوب سالب؛ راجع الحركات والحسابات.');
-       if(n.liabs>n.cash+n.acct)warnings.push('الالتزامات أكبر من السيولة المتاحة؛ خطط للسداد قبل التوسع.');
-       if(n.recv>n.cash+n.acct)warnings.push('المبالغ المستحقة لكم أكبر من السيولة؛ تابع التحصيل ولا تعتبرها نقداً متاحاً.');
-       if(!state.products.length && !(window.state?.sims||[]).length)warnings.push('لم تسجل سلعاً أو شرائح بعد؛ قيمة المخزون لا تشمل إلا البيانات المدخلة.');
-       if(!warnings.length)warnings.push('لا توجد إشارة تحذير حسابية واضحة من البيانات المدخلة حالياً.');
-       $('fh-warnings').innerHTML=warnings.map(w=>`<p class="p-3 rounded-lg bg-amber-50 text-amber-800">⚠ ${w}</p>`).join('');
-     }
-     const rc=$('report-cards');
-     if(rc)rc.innerHTML=[['الأصول التقديرية',money(n.assets)],['الالتزامات',money(n.liabs)],['صافي المركز المالي',money(n.net)],['نسبة تغطية الالتزامات',ratio===Infinity?'لا توجد التزامات':ratio.toFixed(2)+'x']].map(x=>`<div class="mg-stat"><span class="text-xs text-slate-500">${x[0]}</span><p class="text-xl font-bold">${x[1]}</p></div>`).join('');
-     
-     renderExecutiveCharts();
-     if(status){status.textContent='التحليل محدّث';status.className='text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold';}
-   }catch(err){
-     console.error('Monty financial analysis error:',err);
-     if(status){status.textContent='تعذر تحديث التحليل';status.className='text-xs px-3 py-1 rounded-full bg-rose-50 text-rose-700 font-semibold';}
-     ['chart-cashflow','chart-sales','chart-debts','chart-assets','chart-stock','chart-stability'].forEach(id=>{const el=$(id);if(el)el.innerHTML='<div class="mg-empty">حدث خطأ أثناء قراءة البيانات. اضغط تحديث التحليل أو راجع اتصال قاعدة البيانات.</div>';});
-   }
- }
- 
- // ربط الأحداث بأمان فقط في حال وجود العناصر
- if($('cd-add')) $('cd-add').onclick=async()=>{let qty=Number($('cd-qty').value),unitValue=Number($('cd-value').value),party=$('cd-party').value.trim(),item=$('cd-item').value.trim();if(!party||!item||qty<=0||unitValue<0)return toast('أكمل بيانات الدين السلعي','error');try{await add('commodity_debts',{kind:$('cd-kind').value.includes('علينا')?'OUT':'IN',party,item,qty,unitValue,due:$('cd-due').value,status:'OPEN'});$('cd-party').value='';$('cd-item').value='';$('cd-qty').value='';$('cd-value').value='';toast('تم تسجيل الدين السلعي')}catch(e){toast('تعذر حفظ الدين','error')}};
- if($('a-add')) $('a-add').onclick=async()=>{let name=$('a-name').value.trim(),opening=Number($('a-opening').value)||0;if(!name||opening<0)return toast('أدخل اسم الحساب ورصيداً صحيحاً','error');try{await add('accounts',{name,type:$('a-type').value,opening});$('a-name').value='';$('a-opening').value='';toast('تم إنشاء الحساب')}catch(e){toast('تعذر إنشاء الحساب','error')}};
- if($('am-add')) $('am-add').onclick=async()=>{let accountId=$('am-account').value,amount=Number($('am-amount').value);if(!accountId||amount<=0)return toast('اختر حساباً وأدخل مبلغاً صحيحاً','error');try{await add('account_moves',{accountId,type:$('am-type').value,amount,note:$('am-note').value.trim()});$('am-amount').value='';$('am-note').value='';toast('تم تسجيل الحركة')}catch(e){toast('تعذر تسجيل الحركة','error')}};
- if($('report-export')) $('report-export').onclick=()=>{let rows=[['النوع','الاسم','الكمية','القيمة'],...state.products.map(p=>['سلعة',p.name,p.qty,p.qty*p.cost]),...state.generalSales.map(x=>['مبيعة',x.productName,x.qty,x.total]),...state.commodityDebts.map(x=>['دين سلعي '+(x.kind==='OUT'?'علينا':'لنا'),x.item,x.qty,x.qty*x.unitValue]),...state.accounts.map(a=>['حساب',a.name,'',a.opening])];let csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');let url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));let a=document.createElement('a');a.href=url;a.download='MontyGo-Financial-Report.csv';a.click();URL.revokeObjectURL(url)};
- 
- const oldReset=window.confirmResetSystem;
- window.confirmResetSystem=async()=>{if(!confirm('سيتم حذف البيانات القديمة والجديدة نهائياً. هل أنت متأكد؟'))return;await oldReset();for(const c of ['products','general_sales','commodity_debts','accounts','account_moves']){let snap=await fs().getDocs(col(c));for(const d of snap.docs)await fs().deleteDoc(fs().doc(db(),c,d.id))}};
- 
- window.addEventListener('monty-dashboard-updated',()=>{financial()});
- const refreshBtn=$('analysis-refresh'); 
- if(refreshBtn) refreshBtn.addEventListener('click',()=>{financial();toast('تم تحديث التحليل المالي');});
- 
- let started=false; 
- const start=()=>{ 
-   if(started)return; 
-   started=true;
-   if($('inv-p-add'))$('inv-p-add').onclick=async()=>{const name=$('inv-p-name').value.trim(),cost=Number($('inv-p-cost').value)||0,price=Number($('inv-p-price').value)||0,qty=Number($('inv-p-qty').value)||0;if(!name||cost<0||price<0||qty<0){toast('أدخل اسم السلعة وأرقاماً صحيحة','error');return;}try{await add('products',{name,sku:$('inv-p-sku').value.trim(),cost,price,qty,category:$('inv-p-category').value.trim()});['inv-p-name','inv-p-sku','inv-p-cost','inv-p-price','inv-p-qty','inv-p-category'].forEach(id=>$(id).value='');toast('تمت إضافة السلعة إلى المخزن الموحد');}catch(e){console.error(e);toast('تعذرت إضافة السلعة','error');}};
-   listen('products','products',()=>{renderProducts();financial()});
-   listen('general_sales','generalSales',renderSales);
-   listen('commodity_debts','commodityDebts',()=>{renderCD();financial()});
-   listen('accounts','accounts',()=>{renderAccounts();financial()});
-   listen('account_moves','accountMoves',()=>{renderAccounts();financial()});
-   financial();
- };
- 
- document.addEventListener('change',e=>{if(e.target?.id==='sale-product-select'){const p=state.products.find(x=>x.id===e.target.value);if(p){$('sale-product-price').value=p.price||'';$('sale-product-qty').max=p.qty||0;calculateRemainingDebt();}}});
- 
- if(window.dbInstance&&window.fs)start();
- else window.addEventListener('monty-firebase-ready',start,{once:true});
-})();
-</script>
-
-</body>
-</html>
+/* ... existing code ... -->
