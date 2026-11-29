@@ -663,9 +663,15 @@
 
         <!-- TAB 6: DEBTS TRACKER (لنا) -->
         <section id="tab-debts" class="tab-content hidden flex flex-col gap-6">
-            <div>
-                <h2 class="text-2xl md:text-3xl font-bold font-tajawal text-slate-900">الديون المستحقة (لنا عند العملاء)</h2>
-                <p class="text-slate-500 text-sm mt-1">متابعة المبالغ المتبقية لدى العملاء وتحصيلها لتوجيهها إما للسيولة باليد أو الخزنة</p>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl md:text-3xl font-bold font-tajawal text-slate-900">الديون المستحقة (لنا عند العملاء)</h2>
+                    <p class="text-slate-500 text-sm mt-1">متابعة المبالغ المتبقية لدى العملاء أو الديون المباشرة وتحصيلها لتوجيهها إما للسيولة باليد أو الخزنة</p>
+                </div>
+                <button onclick="openAddReceivableDebtModal()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-5 py-2.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 text-sm">
+                    <i class="fa-solid fa-plus-circle"></i>
+                    <span>إضافة دين مستحق (لنا)</span>
+                </button>
             </div>
 
             <div class="glass-panel rounded-2xl overflow-hidden">
@@ -673,11 +679,11 @@
                     <table class="w-full text-sm text-right text-slate-700">
                         <thead class="text-xs uppercase bg-rose-50 text-rose-900 font-bold">
                             <tr>
-                                <th class="px-4 py-3">اسم العميل</th>
+                                <th class="px-4 py-3">اسم العميل / المدين</th>
                                 <th class="px-4 py-3">المبلغ الكلي للدين</th>
                                 <th class="px-4 py-3">المبلغ المسدد</th>
                                 <th class="px-4 py-3">المبلغ المتبقي</th>
-                                <th class="px-4 py-3">تاريخ إنشاء الدين</th>
+                                <th class="px-4 py-3">البيان / التاريخ</th>
                                 <th class="px-4 py-3 text-center">إجراء سداد وتحصيل</th>
                             </tr>
                         </thead>
@@ -1097,6 +1103,42 @@
             <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
                 <button onclick="closePayDebtModal()" class="px-4 py-2 rounded-xl text-slate-600 text-sm hover:bg-slate-100">إلغاء</button>
                 <button onclick="submitPayDebt()" class="glow-button px-5 py-2 rounded-xl font-bold text-sm">تأكيد تحصيل الدين</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3B: ADD RECEIVABLE DEBT (إضافة دين لنا من غير البيع) -->
+    <div id="add-receivable-debt-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/30 backdrop-blur-md hidden">
+        <div class="glass-panel w-full max-w-lg p-6 rounded-2xl border border-rose-200 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-lg text-rose-700 font-tajawal">تسجيل دين مستحق جديد (لنا عند الغير)</h3>
+                <button onclick="closeAddReceivableDebtModal()" class="text-slate-400 hover:text-slate-700 text-lg"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">اسم العميل / الشخص المدين *</label>
+                    <input type="text" id="modal-rec-debt-customer" placeholder="مثال: محمد أحمد / شركة..." class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-rose-500 shadow-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">إجمالي مبلغ الدين (SDG) *</label>
+                    <input type="number" id="modal-rec-debt-amount" min="1" placeholder="مثال: 25000" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-rose-500 shadow-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">مصدر / سبب الدين *</label>
+                    <select id="modal-rec-debt-source" onchange="toggleRecDebtSourceNote()" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-rose-500 shadow-sm">
+                        <option value="RECORD_ONLY">تسجيل دين سابق / التزام خارجي (بدون خصم من الكاش الآن)</option>
+                        <option value="DEDUCT_LIQUIDITY">سلفية نقدية معطاة من السيولة باليد (تُخصم من السيولة)</option>
+                        <option value="DEDUCT_TREASURY">سلفية نقدية معطاة من الخزنة العامة (تُخصم من الخزنة)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">البيان / ملاحظات الدين *</label>
+                    <input type="text" id="modal-rec-debt-note" placeholder="مثال: سلفية شخصية، رصيد محول، حساب قديم..." class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-rose-500 shadow-sm">
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                <button onclick="closeAddReceivableDebtModal()" class="px-4 py-2 rounded-xl text-slate-600 text-sm hover:bg-slate-100">إلغاء</button>
+                <button onclick="submitAddReceivableDebt()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-5 py-2 rounded-xl text-sm shadow-md">حفظ الدين المستحق</button>
             </div>
         </div>
     </div>
@@ -2170,7 +2212,10 @@
                     <td class="px-4 py-3 text-slate-600 font-semibold">${Number(d.totalAmount).toLocaleString()} SDG <button onclick="editNumericRecord('debts','${d.id}','totalAmount',${Number(d.totalAmount||0)},'إجمالي الدين')" class="text-sky-600">✎</button></td>
                     <td class="px-4 py-3 text-emerald-600 font-semibold">${Number(d.paidAmount || 0).toLocaleString()} SDG <button onclick="editNumericRecord('debts','${d.id}','paidAmount',${Number(d.paidAmount||0)},'المسدد')" class="text-sky-600">✎</button></td>
                     <td class="px-4 py-3 text-rose-600 font-bold">${Number(d.remainingAmount).toLocaleString()} SDG <button onclick="editNumericRecord('debts','${d.id}','remainingAmount',${Number(d.remainingAmount||0)},'المتبقي من الدين')" class="text-sky-600">✎</button></td>
-                    <td class="px-4 py-3 text-xs text-slate-500">${d.createdAt?.seconds ? new Date(d.createdAt.seconds * 1000).toLocaleDateString('ar-SD') : 'الآن'}</td>
+                    <td class="px-4 py-3 text-xs text-slate-500">
+                        <div class="text-slate-700 font-medium">${d.note || 'دين مبيعات'}</div>
+                        <div>${d.createdAt?.seconds ? new Date(d.createdAt.seconds * 1000).toLocaleDateString('ar-SD') : 'الآن'}</div>
+                    </td>
                     <td class="px-4 py-3 text-center">
                         ${d.remainingAmount > 0 ? `
                             <button onclick="openPayDebtModal('${d.id}', '${d.customerName}', ${d.remainingAmount})" class="glow-button px-3 py-1.5 rounded-lg text-white font-bold text-xs">
@@ -2180,6 +2225,84 @@
                     </td>
                 </tr>
             `).join('');
+        }
+
+        function openAddReceivableDebtModal() {
+            document.getElementById('add-receivable-debt-modal').classList.remove('hidden');
+        }
+
+        function closeAddReceivableDebtModal() {
+            document.getElementById('add-receivable-debt-modal').classList.add('hidden');
+            document.getElementById('modal-rec-debt-customer').value = '';
+            document.getElementById('modal-rec-debt-amount').value = '';
+            document.getElementById('modal-rec-debt-note').value = '';
+            document.getElementById('modal-rec-debt-source').value = 'RECORD_ONLY';
+        }
+
+        function toggleRecDebtSourceNote() {
+            // Optional hook if needed for future UI hints
+        }
+
+        async function submitAddReceivableDebt() {
+            const customer = document.getElementById('modal-rec-debt-customer').value.trim();
+            const amount = Number(document.getElementById('modal-rec-debt-amount').value) || 0;
+            const source = document.getElementById('modal-rec-debt-source').value;
+            const note = document.getElementById('modal-rec-debt-note').value.trim();
+
+            if (!customer) {
+                showToast('يرجى إدخال اسم العميل أو الشخص المدين', 'error');
+                return;
+            }
+            if (amount <= 0) {
+                showToast('يرجى إدخال مبلغ صحيح للدين', 'error');
+                return;
+            }
+            if (!note) {
+                showToast('يرجى إدخال بيان أو سبب الدين', 'error');
+                return;
+            }
+
+            if (source === 'DEDUCT_LIQUIDITY') {
+                const available = currentHandLiquidity();
+                if (amount > available) {
+                    showToast(`السيولة باليد (${available.toLocaleString()} SDG) لا تكفي لمنح هذه السلفية`, 'error');
+                    return;
+                }
+            }
+
+            try {
+                await window.fs.addDoc(window.fs.collection(window.dbInstance, "debts"), {
+                    customerName: customer,
+                    totalAmount: amount,
+                    paidAmount: 0,
+                    remainingAmount: amount,
+                    note: note,
+                    createdAt: window.fs.serverTimestamp()
+                });
+
+                if (source === 'DEDUCT_LIQUIDITY') {
+                    await window.fs.addDoc(window.fs.collection(window.dbInstance, "liquidity"), {
+                        type: 'OUT',
+                        source: 'سلفية / دين لنا (صادر)',
+                        amount: amount,
+                        note: `سلفية للعميل: ${customer} - ${note}`,
+                        createdAt: window.fs.serverTimestamp()
+                    });
+                } else if (source === 'DEDUCT_TREASURY') {
+                    await window.fs.addDoc(window.fs.collection(window.dbInstance, "treasury"), {
+                        type: 'OUT',
+                        amount: amount,
+                        note: `سلفية / دين لنا للعميل: ${customer} - ${note}`,
+                        createdAt: window.fs.serverTimestamp()
+                    });
+                }
+
+                showToast('تم تسجيل الدين المستحق (لنا) بنجاح');
+                closeAddReceivableDebtModal();
+            } catch (err) {
+                console.error("Add Receivable Debt Error:", err);
+                showToast('حدث خطأ أثناء تسجيل الدين', 'error');
+            }
         }
 
         function openPayDebtModal(debtId, customerName, remaining) {
@@ -2780,4 +2903,490 @@
     </script>
 
 <style>
-/* ... existing code ... -->
+.mg-section {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 1.25rem;
+    padding: 1.5rem;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+}
+.mg-chart-card {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    padding: 1rem 1.25rem;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+}
+.mg-chart-card h4 {
+    font-weight: 800;
+    font-size: 0.92rem;
+    color: #0f172a;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 0.5rem;
+}
+.mg-chart {
+    min-height: 210px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+</style>
+
+<script>
+    // ==================== UNIFIED PRODUCTS & FINANCIAL POSITION / ANALYTICS ENGINE ====================
+    window.montyProducts = [];
+    window.montyGeneralSales = [];
+
+    function initExtendedCollections() {
+        if (!window.dbInstance || !window.fs) return;
+
+        window.fs.onSnapshot(window.fs.collection(window.dbInstance, "products"), (snapshot) => {
+            window.montyProducts = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            renderUnifiedGoodsTable();
+            populateProductSelectOptions();
+            renderFinancialAnalyticsCenter();
+        }, (err) => console.error("Error Products:", err));
+
+        window.fs.onSnapshot(window.fs.collection(window.dbInstance, "general_sales"), (snapshot) => {
+            window.montyGeneralSales = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            renderFinancialAnalyticsCenter();
+        }, (err) => console.error("Error General Sales:", err));
+    }
+
+    function renderUnifiedGoodsTable() {
+        const tbody = document.getElementById('inv-goods-list');
+        if (!tbody) return;
+        if (!window.montyProducts || window.montyProducts.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-slate-400">لا توجد سلع مضافة بعد بجانب الشرائح</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = window.montyProducts.map(p => `
+            <tr class="border-b border-slate-100 hover:bg-slate-50">
+                <td class="p-2 font-bold text-slate-900">${p.name} ${p.sku ? `<span class="text-xs text-slate-400">(${p.sku})</span>` : ''}</td>
+                <td class="p-2 text-slate-600">${Number(p.cost || 0).toLocaleString()} SDG</td>
+                <td class="p-2 text-sky-700 font-semibold">${Number(p.price || 0).toLocaleString()} SDG</td>
+                <td class="p-2 font-bold ${Number(p.qty) > 0 ? 'text-emerald-600' : 'text-rose-600'}">${Number(p.qty || 0)}</td>
+                <td class="p-2">
+                    <button onclick="editNumericRecord('products','${p.id}','qty',${Number(p.qty || 0)},'كمية السلعة: ${p.name}')" class="px-2 py-1 text-xs bg-sky-50 text-sky-700 rounded-lg border border-sky-200 font-semibold">تعديل الكمية</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function populateProductSelectOptions() {
+        const select = document.getElementById('sale-product-select');
+        if (!select) return;
+        const available = (window.montyProducts || []).filter(p => Number(p.qty) > 0);
+        select.innerHTML = '<option value="">-- اختر سلعة متاحة من المخزن --</option>' +
+            available.map(p => `<option value="${p.id}" data-price="${p.price || 0}">${p.name} (المتاح: ${p.qty} - السعر: ${Number(p.price || 0).toLocaleString()} SDG)</option>`).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const addProdBtn = document.getElementById('inv-p-add');
+        if (addProdBtn) {
+            addProdBtn.addEventListener('click', async () => {
+                const name = document.getElementById('inv-p-name').value.trim();
+                const sku = document.getElementById('inv-p-sku').value.trim();
+                const cost = Number(document.getElementById('inv-p-cost').value) || 0;
+                const price = Number(document.getElementById('inv-p-price').value) || 0;
+                const qty = Number(document.getElementById('inv-p-qty').value) || 0;
+                const category = document.getElementById('inv-p-category').value.trim();
+
+                if (!name || price <= 0 || qty < 0) {
+                    showToast('يرجى إدخال اسم السلعة وسعر البيع والكمية بشكل صحيح', 'error');
+                    return;
+                }
+                try {
+                    await window.fs.addDoc(window.fs.collection(window.dbInstance, "products"), {
+                        name, sku, cost, price, qty, category, createdAt: window.fs.serverTimestamp()
+                    });
+                    showToast('تمت إضافة السلعة إلى المخزن الموحد بنجاح');
+                    ['inv-p-name', 'inv-p-sku', 'inv-p-cost', 'inv-p-price', 'inv-p-qty', 'inv-p-category'].forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) el.value = '';
+                    });
+                } catch (e) {
+                    console.error(e);
+                    showToast('حدث خطأ أثناء إضافة السلعة', 'error');
+                }
+            });
+        }
+
+        const saleProdSelect = document.getElementById('sale-product-select');
+        if (saleProdSelect) {
+            saleProdSelect.addEventListener('change', (e) => {
+                const opt = e.target.options[e.target.selectedIndex];
+                if (opt && opt.dataset.price) {
+                    document.getElementById('sale-product-price').value = opt.dataset.price;
+                    calculateRemainingDebt();
+                }
+            });
+        }
+
+        const refreshBtn = document.getElementById('analysis-refresh');
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', () => {
+                renderFinancialAnalyticsCenter();
+                showToast('تم تحديث مؤشرات التحليل والمركز المالي', 'info');
+            });
+        }
+    });
+
+    window.addEventListener('monty-firebase-ready', () => {
+        initExtendedCollections();
+        renderFinancialAnalyticsCenter();
+    });
+
+    window.addEventListener('monty-dashboard-updated', () => {
+        renderFinancialAnalyticsCenter();
+    });
+
+    // ==================== FINANCIAL POSITION & ANALYTICS RENDERER ====================
+    function renderFinancialAnalyticsCenter() {
+        const kpiContainer = document.getElementById('exec-kpis');
+        const statusBadge = document.getElementById('analysis-status');
+        if (!kpiContainer) return;
+
+        const state = window.state || {};
+        const liquidityList = state.liquidity || [];
+        const treasuryList = state.treasury || [];
+        const debtsList = state.debts || [];
+        const ourDebtsList = state.ourDebts || [];
+        const simsList = state.sims || [];
+        const batchesList = state.commissionBatches || [];
+        const preOrdersList = state.preOrders || [];
+        const productsList = window.montyProducts || [];
+        const generalSalesList = window.montyGeneralSales || [];
+
+        // 1. Cash & Liquidity Assets
+        const handCash = liquidityList.reduce((acc, item) => acc + (item.type === 'OUT' ? -1 : 1) * (Number(item.amount) || 0), 0);
+        const treasuryIn = treasuryList.filter(t => t.type === 'IN').reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+        const treasuryOut = treasuryList.filter(t => t.type === 'OUT').reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+        const treasuryCash = treasuryIn - treasuryOut;
+        const totalCash = handCash + treasuryCash;
+
+        // 2. Inventory Value (Unsold SIMs + Products)
+        const unsoldSims = simsList.filter(s => s.status !== 'SOLD');
+        const simsStockValue = unsoldSims.reduce((acc, s) => acc + (Number(s.cost) || 0), 0);
+        const goodsStockValue = productsList.reduce((acc, p) => acc + ((Number(p.cost) || 0) * (Number(p.qty) || 0)), 0);
+        const totalStockValue = simsStockValue + goodsStockValue;
+
+        // 3. Receivables & Liabilities (المركز المالي)
+        const receivables = debtsList.reduce((acc, d) => acc + (Number(d.remainingAmount) || 0), 0);
+        const supplierPayables = ourDebtsList.reduce((acc, d) => acc + (Number(d.remainingAmount) || 0), 0);
+        const pendingPreOrdersAmount = preOrdersList.filter(p => p.status === 'PENDING').reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+
+        const totalAssets = totalCash + totalStockValue + receivables;
+        const totalLiabilities = supplierPayables + pendingPreOrdersAmount;
+        const netFinancialPosition = totalAssets - totalLiabilities;
+
+        // Update Status Badge
+        const totalRecords = liquidityList.length + treasuryList.length + simsList.length + debtsList.length + ourDebtsList.length;
+        if (statusBadge) {
+            if (totalRecords === 0) {
+                statusBadge.textContent = 'لا توجد بيانات مسجلة بعد';
+                statusBadge.className = 'text-xs px-3 py-1 rounded-full bg-amber-50 text-amber-700 font-semibold';
+            } else {
+                statusBadge.textContent = `محدّث لحظياً (${totalRecords} سجل)`;
+                statusBadge.className = 'text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold';
+            }
+        }
+
+        // Render Executive Financial Position KPIs
+        kpiContainer.innerHTML = `
+            <div class="p-4 rounded-xl bg-gradient-to-br from-sky-50 to-white border border-sky-200 shadow-sm">
+                <span class="text-xs font-bold text-sky-700 block">إجمالي الأصول (المركز المالي)</span>
+                <strong class="text-xl font-extrabold text-slate-900 block mt-1">${totalAssets.toLocaleString('ar-SD')} SDG</strong>
+                <span class="text-[11px] text-slate-500 mt-1 block">نقدية (${totalCash.toLocaleString()}) + مخزون (${totalStockValue.toLocaleString()}) + ديون لنا (${receivables.toLocaleString()})</span>
+            </div>
+            <div class="p-4 rounded-xl bg-gradient-to-br from-rose-50 to-white border border-rose-200 shadow-sm">
+                <span class="text-xs font-bold text-rose-700 block">إجمالي الالتزامات (الخصوم)</span>
+                <strong class="text-xl font-extrabold text-rose-700 block mt-1">${totalLiabilities.toLocaleString('ar-SD')} SDG</strong>
+                <span class="text-[11px] text-slate-500 mt-1 block">ديون علينا (${supplierPayables.toLocaleString()}) + أمانات طلبات مسبقة (${pendingPreOrdersAmount.toLocaleString()})</span>
+            </div>
+            <div class="p-4 rounded-xl bg-gradient-to-br ${netFinancialPosition >= 0 ? 'from-emerald-50 border-emerald-200' : 'from-amber-50 border-amber-200'} to-white border shadow-sm">
+                <span class="text-xs font-bold ${netFinancialPosition >= 0 ? 'text-emerald-700' : 'text-amber-700'} block">صافي المركز المالي (حقوق الملكية)</span>
+                <strong class="text-xl font-extrabold ${netFinancialPosition >= 0 ? 'text-emerald-700' : 'text-amber-700'} block mt-1">${netFinancialPosition.toLocaleString('ar-SD')} SDG</strong>
+                <span class="text-[11px] text-slate-500 mt-1 block">الأصول مطروحاً منها كافة الالتزامات</span>
+            </div>
+            <div class="p-4 rounded-xl bg-gradient-to-br from-purple-50 to-white border border-purple-200 shadow-sm">
+                <span class="text-xs font-bold text-purple-700 block">قيمة المخزون الحالي (بالتكلفة)</span>
+                <strong class="text-xl font-extrabold text-purple-800 block mt-1">${totalStockValue.toLocaleString('ar-SD')} SDG</strong>
+                <span class="text-[11px] text-slate-500 mt-1 block">${unsoldSims.length} شريحة غير مباعة + ${productsList.reduce((a, p) => a + (Number(p.qty) || 0), 0)} قطعة بضاعة</span>
+            </div>
+        `;
+
+        // Chart 1: Cashflow last 7 days
+        renderCashflowChart(liquidityList, treasuryList);
+
+        // Chart 2: Recorded Sales & Revenues
+        renderSalesRevenueChart(liquidityList, treasuryList, generalSalesList);
+
+        // Chart 3: Debts Receivable vs Payable
+        renderDebtsComparisonChart(receivables, supplierPayables, pendingPreOrdersAmount);
+
+        // Chart 4: Balance Sheet / Assets & Liabilities Distribution
+        renderBalanceSheetChart(totalCash, totalStockValue, receivables, supplierPayables, pendingPreOrdersAmount);
+
+        // Chart 5: Stock Value by Type
+        renderStockBreakdownChart(simsStockValue, goodsStockValue, unsoldSims.length, productsList.length);
+
+        // Chart 6: Financial Stability & Coverage Ratio
+        renderStabilityChart(totalCash, totalAssets, totalLiabilities);
+    }
+
+    function renderCashflowChart(liquidityList, treasuryList) {
+        const el = document.getElementById('chart-cashflow');
+        if (!el) return;
+
+        const allMoves = [
+            ...liquidityList.map(m => ({ type: m.type === 'OUT' ? 'OUT' : 'IN', amount: Number(m.amount) || 0, sec: m.createdAt?.seconds })),
+            ...treasuryList.map(m => ({ type: m.type === 'OUT' ? 'OUT' : 'IN', amount: Number(m.amount) || 0, sec: m.createdAt?.seconds }))
+        ].filter(m => m.sec);
+
+        if (allMoves.length === 0) {
+            el.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">لا توجد حركات مالية مؤرخة لعرض التدفق النقدي خلال آخر 7 أيام</div>`;
+            return;
+        }
+
+        const days = [];
+        const now = new Date();
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date(now);
+            d.setDate(now.getDate() - i);
+            const key = d.toISOString().slice(0, 10);
+            const label = d.toLocaleDateString('ar-SD', { weekday: 'short', day: 'numeric' });
+            days.push({ key, label, inVal: 0, outVal: 0 });
+        }
+
+        allMoves.forEach(m => {
+            const dKey = new Date(m.sec * 1000).toISOString().slice(0, 10);
+            const bucket = days.find(d => d.key === dKey);
+            if (bucket) {
+                if (m.type === 'IN') bucket.inVal += m.amount;
+                else bucket.outVal += m.amount;
+            }
+        });
+
+        const maxVal = Math.max(1, ...days.map(d => Math.max(d.inVal, d.outVal)));
+
+        el.innerHTML = `
+            <div class="flex items-end justify-between gap-2 h-40 pt-4 px-2 border-b border-slate-200">
+                ${days.map(d => {
+                    const inH = Math.round((d.inVal / maxVal) * 100);
+                    const outH = Math.round((d.outVal / maxVal) * 100);
+                    return `
+                        <div class="flex-1 flex flex-col items-center gap-1 h-full justify-end group">
+                            <div class="flex items-end gap-1 w-full justify-center h-28">
+                                <div title="وارد: ${d.inVal.toLocaleString()} SDG" style="height:${Math.max(inH, d.inVal > 0 ? 8 : 2)}%" class="w-2.5 sm:w-3.5 bg-emerald-500 rounded-t transition-all"></div>
+                                <div title="منصرف: ${d.outVal.toLocaleString()} SDG" style="height:${Math.max(outH, d.outVal > 0 ? 8 : 2)}%" class="w-2.5 sm:w-3.5 bg-rose-400 rounded-t transition-all"></div>
+                            </div>
+                            <span class="text-[10px] text-slate-600 font-semibold truncate max-w-full">${d.label}</span>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+            <div class="flex items-center justify-center gap-4 mt-2 text-[11px] text-slate-600">
+                <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></i> وارد نقدي</span>
+                <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-rose-400 inline-block"></i> منصرف نقدي</span>
+            </div>
+        `;
+    }
+
+    function renderSalesRevenueChart(liquidityList, treasuryList, generalSalesList) {
+        const el = document.getElementById('chart-sales');
+        if (!el) return;
+
+        const simSalesRev = [
+            ...liquidityList.filter(l => l.type !== 'OUT' && (l.source || '').includes('شرائح')),
+            ...treasuryList.filter(t => t.type === 'IN' && (t.note || '').includes('شرائح'))
+        ].reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
+
+        const goodsSalesRev = generalSalesList.reduce((acc, g) => acc + (Number(g.paid) || 0), 0);
+        const otherInflows = [
+            ...liquidityList.filter(l => l.type !== 'OUT' && !(l.source || '').includes('شرائح') && !(l.source || '').includes('سلعة')),
+            ...treasuryList.filter(t => t.type === 'IN' && !(t.note || '').includes('شرائح') && !(t.note || '').includes('بيع'))
+        ].reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
+
+        const total = simSalesRev + goodsSalesRev + otherInflows;
+        if (total === 0) {
+            el.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">لم يتم تسجيل إيرادات مبيعات حتى الآن</div>`;
+            return;
+        }
+
+        const rows = [
+            { label: 'إيرادات مبيعات وتصفية الشرائح', val: simSalesRev, color: 'bg-sky-500' },
+            { label: 'إيرادات مبيعات السلع الأخرى', val: goodsSalesRev, color: 'bg-indigo-500' },
+            { label: 'واردات وتحصيلات أخرى', val: otherInflows, color: 'bg-emerald-500' }
+        ];
+
+        el.innerHTML = `<div class="space-y-3">` + rows.map(r => {
+            const pct = Math.round((r.val / total) * 100);
+            return `
+                <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span class="text-slate-700">${r.label}</span>
+                        <span class="text-slate-900">${r.val.toLocaleString()} SDG (${pct}%)</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                        <div class="${r.color} h-full rounded-full" style="width:${pct}%"></div>
+                    </div>
+                </div>
+            `;
+        }).join('') + `</div>`;
+    }
+
+    function renderDebtsComparisonChart(receivables, payables, preOrders) {
+        const el = document.getElementById('chart-debts');
+        if (!el) return;
+
+        const maxVal = Math.max(1, receivables, payables, preOrders);
+        if (receivables === 0 && payables === 0 && preOrders === 0) {
+            el.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">لا توجد ديون مسجلة (لنا أو علينا) حالياً</div>`;
+            return;
+        }
+
+        const items = [
+            { label: 'ديون مستحقة لنا عند العملاء', val: receivables, color: 'bg-emerald-500', text: 'text-emerald-700' },
+            { label: 'ديون مستحقة علينا للموردين', val: payables, color: 'bg-rose-500', text: 'text-rose-700' },
+            { label: 'أمانات طلبات مسبقة معلقة', val: preOrders, color: 'bg-indigo-500', text: 'text-indigo-700' }
+        ];
+
+        el.innerHTML = `<div class="space-y-3">` + items.map(it => {
+            const pct = Math.round((it.val / maxVal) * 100);
+            return `
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                        <span class="text-slate-700">${it.label}</span>
+                        <span class="${it.text}">${it.val.toLocaleString()} SDG</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                        <div class="${it.color} h-full rounded-full" style="width:${pct}%"></div>
+                    </div>
+                </div>
+            `;
+        }).join('') + `</div>`;
+    }
+
+    function renderBalanceSheetChart(cash, stock, receivables, payables, preOrders) {
+        const el = document.getElementById('chart-assets');
+        if (!el) return;
+
+        const totalAssets = Math.max(0, cash) + stock + receivables;
+        const totalLiabilities = payables + preOrders;
+        const grandTotal = totalAssets + totalLiabilities;
+
+        if (grandTotal === 0) {
+            el.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">سجل حركات مالية أو مخزون لعرض هيكل المركز المالي</div>`;
+            return;
+        }
+
+        const items = [
+            { label: 'النقدية والسيولة المتاحة', val: Math.max(0, cash), color: 'bg-emerald-500' },
+            { label: 'قيمة المخزون (شرائح وسلع)', val: stock, color: 'bg-purple-500' },
+            { label: 'ذمم مدينة (ديون لنا)', val: receivables, color: 'bg-sky-500' },
+            { label: 'ذمم دائنة والتزامات (علينا)', val: totalLiabilities, color: 'bg-amber-500' }
+        ];
+
+        el.innerHTML = `<div class="space-y-2.5">` + items.map(it => {
+            const pct = Math.round((it.val / grandTotal) * 100);
+            return `
+                <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span class="text-slate-700">${it.label}</span>
+                        <span class="text-slate-900">${it.val.toLocaleString()} SDG (${pct}%)</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                        <div class="${it.color} h-full rounded-full" style="width:${pct}%"></div>
+                    </div>
+                </div>
+            `;
+        }).join('') + `</div>`;
+    }
+
+    function renderStockBreakdownChart(simsVal, goodsVal, simsCount, goodsSkuCount) {
+        const el = document.getElementById('chart-stock');
+        if (!el) return;
+
+        const total = simsVal + goodsVal;
+        if (total === 0 && simsCount === 0 && goodsSkuCount === 0) {
+            el.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">المخزن فارغ حالياً أو لم يتم تسعير تكلفة الشرائح</div>`;
+            return;
+        }
+
+        const denom = Math.max(1, total);
+        const simPct = Math.round((simsVal / denom) * 100);
+        const goodsPct = Math.round((goodsVal / denom) * 100);
+
+        el.innerHTML = `
+            <div class="space-y-4">
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                        <span class="text-sky-800">مخزون الشرائح (${simsCount} شريحة)</span>
+                        <span class="text-sky-700">${simsVal.toLocaleString()} SDG (${simPct}%)</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                        <div class="bg-sky-500 h-full rounded-full" style="width:${simPct}%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                        <span class="text-purple-800">مخزون السلع الأخرى (${goodsSkuCount} صنف)</span>
+                        <span class="text-purple-700">${goodsVal.toLocaleString()} SDG (${goodsPct}%)</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                        <div class="bg-purple-500 h-full rounded-full" style="width:${goodsPct}%"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderStabilityChart(cash, assets, liabilities) {
+        const el = document.getElementById('chart-stability');
+        if (!el) return;
+
+        if (assets === 0 && liabilities === 0) {
+            el.innerHTML = `<div class="text-center text-xs text-slate-400 py-8">لا توجد أرصدة كافية لحساب مؤشر الاستقرار المالي</div>`;
+            return;
+        }
+
+        const coverageRatio = liabilities === 0 ? 100 : Math.min(100, Math.round((cash / liabilities) * 100));
+        const assetCoverage = liabilities === 0 ? 100 : Math.min(100, Math.round((assets / liabilities) * 100));
+        const statusLabel = liabilities === 0
+            ? 'ممتاز (لا توجد التزامات قائمة)'
+            : coverageRatio >= 100
+                ? 'آمن جداً (النقدية تغطي كامل الالتزامات)'
+                : assetCoverage >= 100
+                    ? 'مستقر (إجمالي الأصول يغطي الالتزامات)'
+                    : 'يتطلب متابعة التحصيل وسداد الالتزامات';
+
+        const barColor = coverageRatio >= 100 ? 'bg-emerald-500' : assetCoverage >= 100 ? 'bg-sky-500' : 'bg-amber-500';
+
+        el.innerHTML = `
+            <div class="space-y-3">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-700">تغطية النقدية للالتزامات:</span>
+                    <span class="text-sm font-extrabold text-slate-900">${liabilities === 0 ? '100% (لا ديون)' : coverageRatio + '%'}</span>
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span class="text-slate-600">مؤشر الأمان النقدي</span>
+                        <span class="font-bold text-slate-800">${coverageRatio}%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                        <div class="${barColor} h-full rounded-full transition-all" style="width:${coverageRatio}%"></div>
+                    </div>
+                </div>
+                <p class="text-xs font-semibold text-slate-700 bg-white p-2.5 rounded-lg border border-slate-100">
+                    <i class="fa-solid fa-shield-halved text-sky-600 ml-1"></i> الحالة المالية: <span class="text-slate-900">${statusLabel}</span>
+                </p>
+            </div>
+        `;
+    }
+</script>
+</body>
+</html>
