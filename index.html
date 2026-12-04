@@ -444,14 +444,19 @@
                         class="bg-white/80 border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-sky-500 shadow-sm w-full sm:w-64"
                         oninput="renderInventoryTable()">
                 </div>
-                <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <span class="text-xs text-slate-500 font-semibold">تصفية حسب الحالة:</span>
+                <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                    <span class="text-xs text-slate-500 font-semibold">عرض:</span>
+                    <button type="button" onclick="setInventoryFilter('ACTIVE')" class="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">النشطة</button>
+                    <button type="button" onclick="setInventoryFilter('INACTIVE')" class="px-3 py-2 rounded-lg text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">غير النشطة</button>
+                    <button type="button" onclick="setInventoryFilter('ALL')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">الكل</button>
                     <select id="inventory-filter-status" onchange="renderInventoryTable()" class="bg-white/80 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:border-sky-500 shadow-sm">
-                        <option value="ALL">الكل</option>
-                        <option value="ACTIVE" selected>النشطة (المتاحة)</option>
-                        <option value="INACTIVE">غير النشطة</option>
-                        <option value="SOLD">المباعة</option>
+                        <option value="ACTIVE" selected>النشطة</option><option value="INACTIVE">غير النشطة</option><option value="ALL">الكل</option><option value="SOLD">المباعة</option>
                     </select>
+                </div>
+                <div class="flex items-center gap-2 w-full">
+                    <span class="text-xs text-slate-500">حدد الشرائح من الجدول ثم فرّغ المحدد فقط:</span>
+                    <strong id="selected-sims-count" class="text-xs text-sky-700">0 محددة</strong>
+                    <button type="button" onclick="deleteSelectedSims()" class="px-3 py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white">تفريغ المحدد فقط</button>
                 </div>
             </div>
 
@@ -461,6 +466,7 @@
                     <table class="w-full text-sm text-right text-slate-700">
                         <thead class="text-xs uppercase bg-slate-100/90 text-sky-900 font-bold">
                             <tr>
+                                <th class="px-3 py-3 text-center">تحديد</th>
                                 <th class="px-4 py-3">رقم الشريحة / السيريال</th>
                                 <th class="px-4 py-3">التكلفة / السعر الأساسي</th>
                                 <th class="px-4 py-3">الحالة</th>
@@ -469,7 +475,7 @@
                             </tr>
                         </thead>
                         <tbody id="inventory-table-body" class="divide-y divide-slate-100">
-                            <tr><td colspan="5" class="text-center py-6 text-slate-400">جاري تحميل البيانات...</td></tr>
+                            <tr><td colspan="6" class="text-center py-6 text-slate-400">جاري تحميل البيانات...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -527,6 +533,16 @@
                             <label class="text-xs font-semibold">سعر الوحدة<input id="sale-product-price" type="number" min="0" oninput="calculateRemainingDebt()" class="w-full mt-1 bg-white border rounded-xl p-2"></label>
                         </div>
                         <p class="text-xs text-slate-500">يُخصم المخزون تلقائياً ويُسجل المدفوع والدين حسب طريقة الدفع أدناه. راجع الأرقام قبل اعتماد البيع.</p>
+                    </div>
+
+                    <!-- SIM ACTIVATION STATE FOR THIS SALE -->
+                    <div id="sim-sale-status-wrap" class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                        <label class="block text-xs font-bold text-amber-900" for="sale-sim-status">حالة الشريحة عند البيع</label>
+                        <select id="sale-sim-status" onchange="populateSimSelectOptions()" class="w-full bg-white border border-amber-200 rounded-xl px-3 py-2.5 text-sm">
+                            <option value="ACTIVE">شريحة نشطة — جاهزة للاستخدام</option>
+                            <option value="INACTIVE">شريحة غير نشطة — في انتظار التنشيط</option>
+                        </select>
+                        <p class="text-[11px] text-amber-800">يمكن تسجيل بيع الشريحة غير النشطة الآن، وتظل موضحة في سجل الشريحة بأنها بيعت في انتظار التنشيط.</p>
                     </div>
 
                     <!-- SINGLE SALE FIELDS -->
@@ -596,6 +612,7 @@
                                     <option value="PREORDER">بيع مسبق (استلام القروش قبل تسليم الشريحة)</option>
                                 </select>
                             </div>
+                            <p class="text-[11px] text-slate-500 mt-1">لو المشتري ما دفع أي مبلغ، اختر الدفع الجزئي واكتب 0 في خانة المدفوع؛ سيسجل كامل المبلغ كدين عليه.</p>
                         </div>
 
                         <div id="preorder-sale-banner" class="hidden p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 space-y-1">
@@ -1452,6 +1469,7 @@
 
         window.state = window.state || {};
         window.state.simDeductionTransactions = window.state.simDeductionTransactions || [];
+        window.selectedSimIds = window.selectedSimIds || new Set();
 
         function initRealtimeData() {
             window.fs.onSnapshot(window.fs.collection(window.dbInstance, "sims"), (snapshot) => {
@@ -1840,45 +1858,76 @@
             } catch(e){console.error(e);showToast('تعذر تعديل الرقم','error');}
         };
 
+        function setInventoryFilter(status) {
+            const filter = document.getElementById('inventory-filter-status');
+            if (filter) filter.value = status;
+            renderInventoryTable();
+        }
+
+        function updateSelectedSimsCount() {
+            const countEl = document.getElementById('selected-sims-count');
+            if (countEl) countEl.textContent = `${(window.selectedSimIds || new Set()).size} محددة`;
+        }
+
+        function toggleSimSelection(simId, checked) {
+            window.selectedSimIds = window.selectedSimIds || new Set();
+            if (checked) window.selectedSimIds.add(simId);
+            else window.selectedSimIds.delete(simId);
+            updateSelectedSimsCount();
+        }
+
+        async function deleteSelectedSims() {
+            const selectedIds = [...(window.selectedSimIds || new Set())];
+            const deletable = selectedIds.map(id => (window.state.sims || []).find(sim => sim.id === id)).filter(sim => sim && sim.status !== 'SOLD');
+            if (!deletable.length) return showToast('حدد شرائح غير مباعة أولاً', 'error');
+            if (!confirm(`سيتم حذف ${deletable.length} شريحة محددة فقط من المخزن. هل تريد المتابعة؟`)) return;
+            try {
+                for (const sim of deletable) {
+                    await window.fs.deleteDoc(window.fs.doc(window.dbInstance, 'sims', sim.id));
+                    window.selectedSimIds.delete(sim.id);
+                }
+                updateSelectedSimsCount();
+                showToast(`تم تفريغ ${deletable.length} شريحة محددة فقط`);
+                renderInventoryTable();
+            } catch (err) {
+                console.error('Delete selected SIMs error:', err);
+                showToast('حدث خطأ أثناء تفريغ الشرائح المحددة', 'error');
+            }
+        }
+
         function renderInventoryTable() {
             const tbody = document.getElementById('inventory-table-body');
             const searchVal = document.getElementById('inventory-search').value.trim().toLowerCase();
             const filterStatus = document.getElementById('inventory-filter-status').value;
-
-            let filtered = window.state.sims.filter(sim => {
-                const matchSearch = sim.serialNumber.toLowerCase().includes(searchVal);
+            const filtered = window.state.sims.filter(sim => {
+                const matchSearch = String(sim.serialNumber || '').toLowerCase().includes(searchVal);
                 const matchStatus = filterStatus === 'ALL' || sim.status === filterStatus;
                 return matchSearch && matchStatus;
             });
-
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400">لا توجد شرائح مطابقة للبحث</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-6 text-slate-400">لا توجد شرائح مطابقة للبحث</td></tr>`;
+                updateSelectedSimsCount();
                 return;
             }
-
             tbody.innerHTML = filtered.map(sim => {
-                let statusBadge = sim.status === 'ACTIVE' 
+                let statusBadge = sim.status === 'ACTIVE'
                     ? `<span class="px-2.5 py-1 text-xs rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold">نشطة (متاحة)</span>`
                     : sim.status === 'INACTIVE'
                     ? `<span class="px-2.5 py-1 text-xs rounded-full bg-amber-100 text-amber-700 border border-amber-200 font-semibold">غير نشطة</span>`
                     : `<span class="px-2.5 py-1 text-xs rounded-full bg-slate-100 text-slate-500 border border-slate-200 font-semibold">مباعة</span>`;
-
+                if (sim.status === 'SOLD' && sim.activationPending) statusBadge = `<span class="px-2.5 py-1 text-xs rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-semibold">مباعة — في انتظار التنشيط</span>`;
+                const checked = (window.selectedSimIds || new Set()).has(sim.id) ? 'checked' : '';
                 return `
                     <tr class="hover:bg-white/60 transition-all">
-                        <td class="px-4 py-3 font-bold text-slate-900 font-mono">${sim.serialNumber}</td>
+                        <td class="px-3 py-3 text-center"><input type="checkbox" aria-label="تحديد الشريحة ${escapeHtml(sim.serialNumber)}" ${checked} ${sim.status === 'SOLD' ? 'disabled' : ''} onchange="toggleSimSelection('${sim.id}', this.checked)" class="w-4 h-4 accent-sky-600"></td>
+                        <td class="px-4 py-3 font-bold text-slate-900 font-mono">${escapeHtml(sim.serialNumber || '')}</td>
                         <td class="px-4 py-3 text-sky-700 font-semibold">${Number(sim.cost || 0).toLocaleString()} SDG <button title="تعديل التكلفة" onclick="editNumericRecord('sims','${sim.id}','cost',${Number(sim.cost||0)},'تكلفة الشريحة')" class="text-sky-600 mr-1">✎</button></td>
                         <td class="px-4 py-3">${statusBadge}</td>
                         <td class="px-4 py-3 text-xs text-slate-500">${sim.createdAt?.seconds ? new Date(sim.createdAt.seconds * 1000).toLocaleDateString('ar-SD') : 'الآن'}</td>
-                        <td class="px-4 py-3 text-center">
-                            ${sim.status !== 'SOLD' ? `
-                                <button onclick="toggleSimStatus('${sim.id}', '${sim.status}')" class="px-3 py-1 text-xs rounded-lg border border-slate-200 hover:border-sky-500 text-slate-600 hover:text-sky-700 transition-all font-semibold bg-white/80 shadow-sm">
-                                    تغيير إلى ${sim.status === 'ACTIVE' ? 'غير نشطة' : 'نشطة'}
-                                </button>
-                            ` : `<span class="text-xs text-slate-400">مكتملة</span>`}
-                        </td>
-                    </tr>
-                `;
+                        <td class="px-4 py-3 text-center">${sim.status !== 'SOLD' ? `<button onclick="toggleSimStatus('${sim.id}', '${sim.status}')" class="px-3 py-1 text-xs rounded-lg border border-slate-200 hover:border-sky-500 text-slate-600 hover:text-sky-700 transition-all font-semibold bg-white/80 shadow-sm">تغيير إلى ${sim.status === 'ACTIVE' ? 'غير نشطة' : 'نشطة'}</button>` : sim.activationPending ? `<button onclick="confirmSimActivation('${sim.id}')" class="px-3 py-1 text-xs rounded-lg bg-amber-100 text-amber-800 border border-amber-200 font-bold">تأكيد التنشيط</button>` : `<span class="text-xs text-slate-400">مكتملة</span>`}</td>
+                    </tr>`;
             }).join('');
+            updateSelectedSimsCount();
         }
 
         function updateSimRangeCount() {
@@ -2082,10 +2131,33 @@
 
         function populateSimSelectOptions() {
             const select = document.getElementById('sale-sim-select');
-            const activeSims = window.state.sims.filter(s => s.status === 'ACTIVE');
-            
-            select.innerHTML = '<option value="">-- اختر شريحة نشطة من المخزن --</option>' +
-                activeSims.map(s => `<option value="${s.id}">${s.serialNumber} (التكلفة: ${s.cost} SDG)</option>`).join('');
+            if (!select) return;
+            const desiredStatus = document.getElementById('sale-sim-status')?.value || 'ACTIVE';
+            const availableSims = window.state.sims.filter(s => s.status === desiredStatus);
+            const statusText = desiredStatus === 'INACTIVE' ? 'غير نشطة — انتظار التنشيط' : 'نشطة';
+            select.innerHTML = `<option value="">-- اختر شريحة ${statusText} من المخزن --</option>` +
+                availableSims.map(sim => `<option value="${sim.id}">${escapeHtml(sim.serialNumber)} (التكلفة: ${Number(sim.cost || 0).toLocaleString()} SDG)</option>`).join('');
+            const countEl = document.getElementById('bulk-available-count');
+            if (countEl) countEl.textContent = availableSims.length.toLocaleString('ar-SD');
+            const hint = document.getElementById('bulk-available-hint');
+            if (hint) hint.firstChild.textContent = desiredStatus === 'INACTIVE' ? 'الشرائح غير النشطة المتاحة حالياً: ' : 'الشرائح النشطة المتاحة حالياً: ';
+        }
+
+        async function confirmSimActivation(simId) {
+            const sim = (window.state.sims || []).find(item => item.id === simId);
+            if (!sim || sim.status !== 'SOLD' || !sim.activationPending) return;
+            if (!confirm(`تأكيد أن الشريحة ${sim.serialNumber} تم تنشيطها للمشتري ${sim.soldTo || ''}؟`)) return;
+            try {
+                await window.fs.updateDoc(window.fs.doc(window.dbInstance, 'sims', simId), {
+                    activationPending: false,
+                    activationStatus: 'ACTIVATED',
+                    activatedAt: window.fs.serverTimestamp()
+                });
+                showToast('تم تسجيل تنشيط الشريحة بنجاح');
+            } catch (err) {
+                console.error(err);
+                showToast('تعذر تحديث حالة التنشيط', 'error');
+            }
         }
 
         function updateBulkSaleRangeCount() {
@@ -2113,6 +2185,8 @@
             singleFields.classList.toggle('hidden',type!=='SINGLE');
             bulkFields.classList.toggle('hidden',type!=='BULK');
             productFields.classList.toggle('hidden',type!=='PRODUCT');
+            const simStatusWrap = document.getElementById('sim-sale-status-wrap');
+            if (simStatusWrap) simStatusWrap.classList.toggle('hidden', type === 'PRODUCT');
             calculateRemainingDebt();
         }
 
@@ -2250,7 +2324,7 @@
                 totalPrice = Number(document.getElementById('sale-single-price').value) || 0;
 
                 if (!simId) {
-                    showToast('يرجى اختيار شريحة نشطة للبيع', 'error');
+                    showToast('يرجى اختيار شريحة بالحالة المحددة للبيع', 'error');
                     return;
                 }
                 if (totalPrice <= 0) {
@@ -2272,11 +2346,12 @@
                     showToast('نطاق السيريال غير صحيح؛ راجع العدد المحسوب', 'error'); return;
                 }
                 const wanted = new Set(Array.from({length:count}, (_,i)=>(firstSerial+BigInt(i)).toString().padStart(startSerial.length,'0')));
-                const matchedSims = window.state.sims.filter(sim => wanted.has(String(sim.serialNumber)) && sim.status === 'ACTIVE');
+                const desiredSimStatus = document.getElementById('sale-sim-status')?.value || 'ACTIVE';
+                const matchedSims = window.state.sims.filter(sim => wanted.has(String(sim.serialNumber)) && sim.status === desiredSimStatus);
                 if (matchedSims.length !== count) {
                     const found = new Set(matchedSims.map(sim => String(sim.serialNumber)));
                     const missing = [...wanted].filter(serial => !found.has(serial));
-                    showToast(`بعض السيريالات غير موجودة أو غير نشطة: ${missing.slice(0,3).join('، ')}${missing.length>3?' ...':''}`, 'error');
+                    showToast(`بعض السيريالات غير موجودة أو ليست بالحالة المختارة: ${missing.slice(0,3).join('، ')}${missing.length>3?' ...':''}`, 'error');
                     return;
                 }
                 if (totalPrice <= 0) {
@@ -2292,6 +2367,10 @@
             } else {
                 paidCash = Number(document.getElementById('sale-paid-amount').value) || 0;
                 remainingDebt = Math.max(0, totalPrice - paidCash);
+            }
+            if (paidCash < 0 || paidCash > totalPrice) {
+                showToast('المبلغ المدفوع يجب أن يكون بين صفر وإجمالي البيع', 'error');
+                return;
             }
 
             try {
@@ -2313,11 +2392,14 @@
                     ['sale-customer-name','sale-product-qty','sale-product-price','sale-paid-amount'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=id==='sale-product-qty'?'1':'';});
                     switchTab('dashboard');return;
                 }
+                const soldFromStatus = document.getElementById('sale-sim-status')?.value || 'ACTIVE';
                 for (const simId of simsToSell) {
                     await window.fs.updateDoc(window.fs.doc(window.dbInstance, "sims", simId), {
-                        status: 'SOLD',
-                        soldAt: window.fs.serverTimestamp(),
-                        soldTo: customerName
+                        status: 'SOLD', soldAt: window.fs.serverTimestamp(), soldTo: customerName,
+                        soldFromStatus, activationPending: soldFromStatus === 'INACTIVE',
+                        activationStatus: soldFromStatus === 'INACTIVE' ? 'PENDING' : 'NOT_REQUIRED',
+                        salePaymentStatus: remainingDebt > 0 ? (paidCash > 0 ? 'PARTIAL' : 'UNPAID') : 'PAID',
+                        saleTotal: totalPrice, salePaid: paidCash, saleRemaining: remainingDebt
                     });
                 }
 
