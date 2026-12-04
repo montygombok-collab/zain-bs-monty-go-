@@ -210,8 +210,55 @@
                 </button>
             </div>
 
-            <!-- Stats Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- SIMs & Today Sales Summary Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-card p-5 rounded-2xl flex items-center justify-between border-r-4 border-r-sky-500">
+                    <div>
+                        <p class="text-xs text-sky-600 font-bold mb-1">مبيعات اليوم (الشرائح)</p>
+                        <h3 id="stat-today-sims-count" class="text-2xl font-extrabold text-slate-900">0 شريحة</h3>
+                        <p id="stat-today-sims-revenue" class="text-xs font-bold text-emerald-600 mt-1">0.00 SDG</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600 text-xl">
+                        <i class="fa-solid fa-calendar-day"></i>
+                    </div>
+                </div>
+
+                <div class="glass-card p-5 rounded-2xl flex items-center justify-between border-r-4 border-r-emerald-500">
+                    <div>
+                        <p class="text-xs text-emerald-600 font-bold mb-1">الشرائح المنشطة</p>
+                        <h3 id="stat-active-sims" class="text-3xl font-extrabold text-slate-900">0</h3>
+                        <p class="text-[11px] text-slate-500 mt-1">متاحة وجاهزة بالمخزن</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 text-xl">
+                        <i class="fa-solid fa-signal"></i>
+                    </div>
+                </div>
+
+                <div class="glass-card p-5 rounded-2xl flex items-center justify-between border-r-4 border-r-amber-500">
+                    <div>
+                        <p class="text-xs text-amber-600 font-bold mb-1">عدد الشرائح غير المنشطة</p>
+                        <h3 id="stat-inactive-sims" class="text-3xl font-extrabold text-slate-900">0</h3>
+                        <p class="text-[11px] text-slate-500 mt-1">بالمخزن غير مفعلة</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 text-xl">
+                        <i class="fa-solid fa-sim-card"></i>
+                    </div>
+                </div>
+
+                <div class="glass-card p-5 rounded-2xl flex items-center justify-between border-r-4 border-r-indigo-500">
+                    <div>
+                        <p class="text-xs text-indigo-600 font-bold mb-1">عدد الشرائح المطلوبة مسبقاً</p>
+                        <h3 id="stat-preorder-sims-qty" class="text-3xl font-extrabold text-indigo-700">0</h3>
+                        <p class="text-[11px] text-slate-500 mt-1">طلبات مسبقة قيد الانتظار</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 text-xl">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Financial Stats Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="glass-card p-5 rounded-2xl flex items-center justify-between">
                     <div>
                         <p class="text-xs text-emerald-600 font-semibold mb-1">السيولة الحالية (باليد)</p>
@@ -253,17 +300,6 @@
                     </div>
                     <div class="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 text-xl">
                         <i class="fa-solid fa-file-invoice-dollar"></i>
-                    </div>
-                </div>
-
-                <div class="glass-card p-5 rounded-2xl flex items-center justify-between">
-                    <div>
-                        <p class="text-xs text-purple-600 font-semibold mb-1">الشرائح النشطة</p>
-                        <h3 id="stat-active-sims" class="text-3xl font-extrabold text-slate-900">0</h3>
-                        <p class="text-[11px] text-slate-500 mt-1">بالمخزن المباشر</p>
-                    </div>
-                    <div class="w-12 h-12 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600 text-xl">
-                        <i class="fa-solid fa-signal"></i>
                     </div>
                 </div>
             </div>
@@ -1517,6 +1553,7 @@
 
             window.fs.onSnapshot(window.fs.collection(window.dbInstance, "pre_orders"), (snapshot) => {
                 window.state.preOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderDashboardStats();
                 renderPreOrdersTable();
             }, (error) => console.error("Error Pre-Orders:", error));
 
@@ -1549,8 +1586,38 @@
             }
         }
 
+        function isTodayTimestamp(ts) {
+            if (!ts || !ts.seconds) return false;
+            const d = new Date(ts.seconds * 1000);
+            const now = new Date();
+            return d.getFullYear() === now.getFullYear() &&
+                   d.getMonth() === now.getMonth() &&
+                   d.getDate() === now.getDate();
+        }
+
         function renderDashboardStats() {
-            const activeSims = window.state.sims.filter(s => s.status === 'ACTIVE').length;
+            const sims = window.state.sims || [];
+            const activeSims = sims.filter(s => s.status === 'ACTIVE').length;
+            const inactiveSims = sims.filter(s => s.status === 'INACTIVE').length;
+
+            // Today's SIM sales count & revenue
+            const todaySoldSims = sims.filter(s => s.status === 'SOLD' && isTodayTimestamp(s.soldAt));
+            const todaySimSalesCount = todaySoldSims.length;
+
+            const todayLiqSimRev = (window.state.liquidity || [])
+                .filter(l => l.type !== 'OUT' && isTodayTimestamp(l.createdAt) && ((l.source || '').includes('شرائح') || (l.source || '').includes('شريحة') || (l.source || '').includes('مندوب')))
+                .reduce((acc, l) => acc + (Number(l.amount) || 0), 0);
+
+            const todayTreSimRev = (window.state.treasury || [])
+                .filter(t => t.type === 'IN' && isTodayTimestamp(t.createdAt) && ((t.note || '').includes('شرائح') || (t.note || '').includes('شريحة') || (t.note || '').includes('مندوب')))
+                .reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+
+            const todaySimRevenue = todayLiqSimRev + todayTreSimRev;
+
+            // Pre-ordered SIMs total quantity (pending)
+            const preOrderedSimsQty = (window.state.preOrders || [])
+                .filter(p => p.status === 'PENDING')
+                .reduce((acc, p) => acc + (Number(p.qty) || 0), 0);
             
             const liqTotal = window.state.liquidity.reduce((acc, curr) => {
                 const amt = Number(curr.amount) || 0;
@@ -1563,6 +1630,16 @@
 
             const totalDebts = window.state.debts.reduce((acc, curr) => acc + (Number(curr.remainingAmount) || 0), 0);
             const totalOurDebts = window.state.ourDebts.reduce((acc, curr) => acc + (Number(curr.remainingAmount) || 0), 0);
+
+            const todayCountEl = document.getElementById('stat-today-sims-count');
+            const todayRevEl = document.getElementById('stat-today-sims-revenue');
+            const inactiveEl = document.getElementById('stat-inactive-sims');
+            const preorderQtyEl = document.getElementById('stat-preorder-sims-qty');
+
+            if (todayCountEl) todayCountEl.textContent = todaySimSalesCount.toLocaleString('ar-SD') + ' شريحة';
+            if (todayRevEl) todayRevEl.textContent = todaySimRevenue.toLocaleString('ar-SD') + ' SDG';
+            if (inactiveEl) inactiveEl.textContent = inactiveSims.toLocaleString('ar-SD');
+            if (preorderQtyEl) preorderQtyEl.textContent = preOrderedSimsQty.toLocaleString('ar-SD');
 
             document.getElementById('stat-liquidity-balance').textContent = liqTotal.toLocaleString('ar-SD') + ' SDG';
             document.getElementById('stat-treasury-balance').textContent = treasuryBalance.toLocaleString('ar-SD') + ' SDG';
@@ -2439,9 +2516,9 @@
                 document.getElementById('sale-single-price').value = '';
                 document.getElementById('sale-bulk-price').value = '';
                 document.getElementById('sale-bulk-count').value = '0';
-                    document.getElementById('sale-bulk-serial-start').value = '';
-                    document.getElementById('sale-bulk-serial-end').value = '';
-                    document.getElementById('sale-bulk-range-count').textContent = '0';
+                document.getElementById('sale-bulk-serial-start').value = '';
+                document.getElementById('sale-bulk-serial-end').value = '';
+                document.getElementById('sale-bulk-range-count').textContent = '0';
                 document.getElementById('sale-paid-amount').value = '';
                 document.getElementById('sale-remaining-debt').value = '0';
 
@@ -3672,33 +3749,37 @@
         const coverageRatio = liabilities === 0 ? 100 : Math.min(100, Math.round((cash / liabilities) * 100));
         const assetCoverage = liabilities === 0 ? 100 : Math.min(100, Math.round((assets / liabilities) * 100));
         const statusLabel = liabilities === 0
-            ? 'ممتاز (لا توجد التزامات قائمة)'
+            ? 'ممتاز (لا توجد التزامات مستحقة)'
             : coverageRatio >= 100
-                ? 'آمن جداً (النقدية تغطي كامل الالتزامات)'
-                : assetCoverage >= 100
-                    ? 'مستقر (إجمالي الأصول يغطي الالتزامات)'
-                    : 'يتطلب متابعة التحصيل وسداد الالتزامات';
-
-        const barColor = coverageRatio >= 100 ? 'bg-emerald-500' : assetCoverage >= 100 ? 'bg-sky-500' : 'bg-amber-500';
+            ? 'آمن جداً (السيولة تغطي كامل الالتزامات)'
+            : assetCoverage >= 100
+            ? 'مستقر (إجمالي الأصول يغطي الالتزامات)'
+            : 'يحتاج متابعة (الالتزامات تفوق الأصول الحالية)';
 
         el.innerHTML = `
-            <div class="space-y-3">
+            <div class="space-y-4">
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-700">تغطية النقدية للالتزامات:</span>
-                    <span class="text-sm font-extrabold text-slate-900">${liabilities === 0 ? '100% (لا ديون)' : coverageRatio + '%'}</span>
+                    <span class="text-xs font-bold text-slate-700">تقييم الوضع المالي:</span>
+                    <span class="text-xs font-extrabold ${coverageRatio >= 100 || liabilities === 0 ? 'text-emerald-600' : 'text-amber-600'}">${statusLabel}</span>
                 </div>
                 <div>
                     <div class="flex justify-between text-xs font-semibold mb-1">
-                        <span class="text-slate-600">مؤشر الأمان النقدي</span>
-                        <span class="font-bold text-slate-800">${coverageRatio}%</span>
+                        <span>تغطية النقدية الفورية للالتزامات</span>
+                        <span class="font-bold text-emerald-700">${coverageRatio}%</span>
                     </div>
-                    <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
-                        <div class="${barColor} h-full rounded-full transition-all" style="width:${coverageRatio}%"></div>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                        <div class="bg-emerald-500 h-full rounded-full" style="width:${coverageRatio}%"></div>
                     </div>
                 </div>
-                <p class="text-xs font-semibold text-slate-700 bg-white p-2.5 rounded-lg border border-slate-100">
-                    <i class="fa-solid fa-shield-halved text-sky-600 ml-1"></i> الحالة المالية: <span class="text-slate-900">${statusLabel}</span>
-                </p>
+                <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span>تغطية إجمالي الأصول للالتزامات</span>
+                        <span class="font-bold text-sky-700">${assetCoverage}%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                        <div class="bg-sky-500 h-full rounded-full" style="width:${assetCoverage}%"></div>
+                    </div>
+                </div>
             </div>
         `;
     }
