@@ -166,6 +166,10 @@
                 <i class="fa-solid fa-handshake text-purple-600 w-6 text-center text-lg"></i>
                 <span>شرائح بالنسبة (المندوبين)</span>
             </button>
+            <button onclick="switchTab('sim-transactions')" id="nav-sim-transactions" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-slate-600 hover:text-sky-600 hover:bg-white/80 transition-all text-right w-full">
+                <i class="fa-solid fa-clock-rotate-left text-rose-600 w-6 text-center text-lg"></i>
+                <span>آخر المعاملات</span>
+            </button>
             <button onclick="switchTab('pre-orders')" id="nav-pre-orders" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-slate-600 hover:text-sky-600 hover:bg-white/80 transition-all text-right w-full">
                 <i class="fa-solid fa-clock-rotate-left text-indigo-600 w-6 text-center text-lg"></i>
                 <span>طلبات مسبقة (شرائح)</span>
@@ -798,6 +802,33 @@
             </div>
         </section>
 
+        <!-- TAB: SIM DEDUCTION TRANSACTIONS -->
+        <section id="tab-sim-transactions" class="tab-content hidden flex flex-col gap-6">
+            <div>
+                <h2 class="text-2xl md:text-3xl font-bold font-tajawal text-slate-900">آخر المعاملات</h2>
+                <p class="text-slate-500 text-sm mt-1">سجل خصم وتسليم الشرائح: المستلم، السيريال، وتاريخ العملية. يمكنك تعديل بيانات كل معاملة.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="glass-card p-5 rounded-2xl"><p class="text-xs text-rose-600 font-semibold">إجمالي الشرائح المسلّمة</p><h3 id="sim-tx-total" class="text-3xl font-extrabold text-slate-900 mt-2">0</h3></div>
+                <div class="glass-card p-5 rounded-2xl"><p class="text-xs text-slate-600 font-semibold">عدد المعاملات</p><h3 id="sim-tx-count" class="text-3xl font-extrabold text-slate-900 mt-2">0</h3></div>
+            </div>
+            <div class="glass-panel rounded-2xl overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="font-bold text-slate-900">سجل خصم الشرائح</h3>
+                    <input id="sim-tx-search" oninput="renderSimTransactions()" placeholder="ابحث باسم المستلم أو السيريال..." class="bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm w-full sm:w-72">
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-right">
+                        <thead class="bg-rose-50 text-rose-900"><tr>
+                            <th class="p-3">المستلم / الجهة</th><th class="p-3">سيريال الشريحة</th><th class="p-3">التاريخ</th><th class="p-3">الحالة</th><th class="p-3 text-center">تعديل</th>
+                        </tr></thead>
+                        <tbody id="sim-transactions-body"><tr><td colspan="5" class="text-center p-5 text-slate-400">جاري تحميل المعاملات...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+            <p class="text-xs text-slate-500">السجل يبدأ بتوثيق العمليات الجديدة من وقت التحديث. المعاملات القديمة التي لم تكن محفوظة كسجل مستقل لن تظهر بأثر رجعي.</p>
+        </section>
+
         <!-- TAB 9: PRE-ORDERS (طلبات مسبقة للشرائح - استلام مقدم وإمكانية الاسترجاع) -->
         <section id="tab-pre-orders" class="tab-content hidden flex flex-col gap-6">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1419,6 +1450,9 @@
             setTimeout(() => { toast.remove(); }, 3500);
         }
 
+        window.state = window.state || {};
+        window.state.simDeductionTransactions = window.state.simDeductionTransactions || [];
+
         function initRealtimeData() {
             window.fs.onSnapshot(window.fs.collection(window.dbInstance, "sims"), (snapshot) => {
                 window.state.sims = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -1426,6 +1460,11 @@
                 renderInventoryTable();
                 populateSimSelectOptions();
             }, (error) => console.error("Error SIMs:", error));
+
+            window.fs.onSnapshot(window.fs.collection(window.dbInstance, "sim_deduction_transactions"), (snapshot) => {
+                window.state.simDeductionTransactions = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderSimTransactions();
+            }, (error) => console.error("Error SIM deduction transactions:", error));
 
             window.fs.onSnapshot(window.fs.collection(window.dbInstance, "treasury"), (snapshot) => {
                 window.state.treasury = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -1898,16 +1937,106 @@
         }
 
         async function toggleSimStatus(simId, currentStatus) {
+            const sim = (window.state.sims || []).find(x => x.id === simId);
+            if (!sim) return showToast('الشريحة غير موجودة في المخزن', 'error');
             const newStatus = currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
             try {
-                await window.fs.updateDoc(window.fs.doc(window.dbInstance, "sims", simId), {
-                    status: newStatus
-                });
-                showToast('تم تحديث حالة الشريحة بنجاح');
+                if (newStatus === 'INACTIVE') {
+                    const recipient = prompt('اسم الشخص أو الجهة التي استلمت الشريحة:');
+                    if (recipient === null) return;
+                    if (!recipient.trim()) return showToast('أدخل اسم المستلم لتوثيق المعاملة', 'error');
+                    await window.fs.updateDoc(window.fs.doc(window.dbInstance, "sims", simId), {
+                        status: 'INACTIVE',
+                        deductedTo: recipient.trim(),
+                        deductedAt: window.fs.serverTimestamp()
+                    });
+                    await window.fs.addDoc(window.fs.collection(window.dbInstance, "sim_deduction_transactions"), {
+                        simId: simId,
+                        serialNumber: String(sim.serialNumber || ''),
+                        recipient: recipient.trim(),
+                        status: 'ACTIVE',
+                        createdAt: window.fs.serverTimestamp()
+                    });
+                } else {
+                    await window.fs.updateDoc(window.fs.doc(window.dbInstance, "sims", simId), {
+                        status: 'ACTIVE',
+                        deductedTo: '',
+                        deductedAt: null
+                    });
+                    const activeTx = (window.state.simDeductionTransactions || [])
+                        .filter(t => t.simId === simId && t.status !== 'RETURNED')
+                        .sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))[0];
+                    if (activeTx) {
+                        await window.fs.updateDoc(window.fs.doc(window.dbInstance, "sim_deduction_transactions", activeTx.id), {
+                            status: 'RETURNED',
+                            returnedAt: window.fs.serverTimestamp()
+                        });
+                    }
+                }
+                showToast('تم تحديث حالة الشريحة وتسجيل المعاملة');
             } catch (err) {
                 console.error(err);
-                showToast('فشل تحديث حالة الشريحة', 'error');
+                showToast('فشل تحديث حالة الشريحة أو تسجيل المعاملة', 'error');
             }
+        }
+
+        function renderSimTransactions() {
+            const tbody = document.getElementById('sim-transactions-body');
+            if (!tbody) return;
+            const all = window.state.simDeductionTransactions || [];
+            const search = (document.getElementById('sim-tx-search')?.value || '').trim().toLowerCase();
+            const sorted = [...all].sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+            const filtered = sorted.filter(t => String(t.recipient || '').toLowerCase().includes(search) || String(t.serialNumber || '').toLowerCase().includes(search));
+            const totalEl = document.getElementById('sim-tx-total');
+            const countEl = document.getElementById('sim-tx-count');
+            if (totalEl) totalEl.textContent = all.filter(t => t.status !== 'RETURNED').length.toLocaleString('ar-SD');
+            if (countEl) countEl.textContent = all.length.toLocaleString('ar-SD');
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center p-5 text-slate-400">${all.length ? 'لا توجد نتائج مطابقة' : 'لا توجد معاملات خصم مسجلة بعد'}</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = filtered.map(t => {
+                const date = t.createdAt?.seconds ? new Date(t.createdAt.seconds * 1000).toLocaleString('ar-SD') : '—';
+                const returned = t.status === 'RETURNED';
+                return `<tr class="border-b border-slate-100 hover:bg-white/60">
+                    <td class="p-3 font-semibold">${escapeHtml(String(t.recipient || '—'))}</td>
+                    <td class="p-3 font-mono">${escapeHtml(String(t.serialNumber || '—'))}</td>
+                    <td class="p-3 text-xs text-slate-500">${date}</td>
+                    <td class="p-3"><span class="px-2 py-1 rounded-lg text-xs ${returned ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${returned ? 'أُعيدت للمخزن' : 'مخصومة'}</span></td>
+                    <td class="p-3 text-center"><button onclick="editSimTransaction('${t.id}')" class="px-3 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold">تعديل</button></td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function editSimTransaction(txId) {
+            const tx = (window.state.simDeductionTransactions || []).find(x => x.id === txId);
+            if (!tx) return showToast('المعاملة غير موجودة', 'error');
+            const recipient = prompt('تعديل اسم المستلم / الجهة:', tx.recipient || '');
+            if (recipient === null) return;
+            if (!recipient.trim()) return showToast('اسم المستلم لا يمكن أن يكون فارغاً', 'error');
+            const serial = prompt('تعديل سيريال الشريحة:', tx.serialNumber || '');
+            if (serial === null) return;
+            if (!serial.trim()) return showToast('السيريال لا يمكن أن يكون فارغاً', 'error');
+            try {
+                const cleanSerial = serial.trim();
+                const patch = { recipient: recipient.trim(), serialNumber: cleanSerial, editedAt: window.fs.serverTimestamp() };
+                await window.fs.updateDoc(window.fs.doc(window.dbInstance, "sim_deduction_transactions", txId), patch);
+                if (tx.simId) {
+                    const sim = (window.state.sims || []).find(x => x.id === tx.simId);
+                    if (sim) await window.fs.updateDoc(window.fs.doc(window.dbInstance, "sims", tx.simId), {
+                        serialNumber: cleanSerial,
+                        deductedTo: recipient.trim()
+                    });
+                }
+                showToast('تم تعديل بيانات المعاملة بنجاح');
+            } catch (err) {
+                console.error(err);
+                showToast('تعذر تعديل المعاملة', 'error');
+            }
+        }
+
+        function escapeHtml(value) {
+            return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
         }
 
         function openClearUnsoldSimsModal() {
