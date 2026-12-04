@@ -146,6 +146,10 @@
                 <i class="fa-solid fa-cart-shopping text-sky-500 w-6 text-center text-lg"></i>
                 <span>تسجيل بيعة جديدة</span>
             </button>
+            <button onclick="switchTab('consumption')" id="nav-consumption" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-slate-600 hover:text-sky-600 hover:bg-white/80 transition-all text-right w-full">
+                <i class="fa-solid fa-chart-column text-rose-500 w-6 text-center text-lg"></i>
+                <span>الاستهلاك المالي</span>
+            </button>
             <button onclick="switchTab('treasury')" id="nav-treasury" class="nav-item flex items-center gap-3 px-4 py-3 rounded-xl font-semibold text-slate-600 hover:text-sky-600 hover:bg-white/80 transition-all text-right w-full">
                 <i class="fa-solid fa-vault text-sky-500 w-6 text-center text-lg"></i>
                 <span>الخزنة العامة والمالية</span>
@@ -389,6 +393,27 @@
             </div>
         </section>
 
+        <!-- TAB: FINANCIAL CONSUMPTION -->
+        <section id="tab-consumption" class="tab-content hidden flex flex-col gap-6">
+            <div>
+                <h2 class="text-2xl md:text-3xl font-bold font-tajawal text-slate-900">الاستهلاك المالي</h2>
+                <p class="text-slate-500 text-sm mt-1">ملخص المبالغ التي خرجت من السيولة باليد، مع توضيح اتصرفت في شنو ووين مشت حسب الخصومات المسجلة</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="glass-card p-5 rounded-2xl"><p class="text-xs text-rose-600 font-semibold">إجمالي الاستهلاك المسجل</p><h3 id="consumption-total" class="text-3xl font-extrabold text-rose-600 mt-2">0 SDG</h3></div>
+                <div class="glass-card p-5 rounded-2xl"><p class="text-xs text-slate-600 font-semibold">عدد عمليات الخصم</p><h3 id="consumption-count" class="text-3xl font-extrabold text-slate-900 mt-2">0</h3></div>
+            </div>
+            <div class="glass-panel rounded-2xl overflow-hidden">
+                <div class="p-4 border-b border-slate-100"><h3 class="font-bold text-slate-900">الاستهلاك حسب نوع الصرف</h3></div>
+                <div class="overflow-x-auto"><table class="w-full text-sm text-right"><thead class="bg-rose-50 text-rose-900"><tr><th class="p-3">نوع الخصم</th><th class="p-3">عدد العمليات</th><th class="p-3">إجمالي المبلغ</th></tr></thead><tbody id="consumption-groups"><tr><td colspan="3" class="text-center p-5 text-slate-400">لا توجد خصومات مسجلة</td></tr></tbody></table></div>
+            </div>
+            <div class="glass-panel rounded-2xl overflow-hidden">
+                <div class="p-4 border-b border-slate-100"><h3 class="font-bold text-slate-900">تفاصيل أين صُرفت السيولة</h3></div>
+                <div class="overflow-x-auto"><table class="w-full text-sm text-right"><thead class="bg-slate-100 text-slate-800"><tr><th class="p-3">نوع الخصم</th><th class="p-3">المبلغ</th><th class="p-3">البيان / المكان</th><th class="p-3">التاريخ</th></tr></thead><tbody id="consumption-details"><tr><td colspan="4" class="text-center p-5 text-slate-400">لا توجد خصومات مسجلة</td></tr></tbody></table></div>
+            </div>
+            <p class="text-xs text-slate-500">الحساب مبني على خصومات السيولة المسجلة فقط، مع استبعاد التحويلات بين الحسابات لأنها ليست استهلاكاً فعلياً.</p>
+        </section>
+
         <!-- TAB 3: INVENTORY MANAGEMENT -->
         <section id="tab-inventory" class="tab-content hidden flex flex-col gap-6">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -520,11 +545,20 @@
 
                     <!-- BULK SALE FIELDS -->
                     <div id="bulk-sale-fields" class="space-y-4 hidden">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">عدد الشرائح المطلوب بيعها *</label>
-                            <input type="number" id="sale-bulk-count" placeholder="مثال: 10" min="1" class="w-full bg-white/90 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-sky-500 shadow-sm">
-                            <span id="bulk-available-hint" class="text-[11px] text-sky-600 font-semibold mt-1 block">الشرائح النشطة المتاحة حالياً: <strong id="bulk-available-count">0</strong></span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="block text-xs font-semibold text-slate-700">من سيريال *
+                                <input type="text" inputmode="numeric" id="sale-bulk-serial-start" oninput="updateBulkSaleRangeCount()" placeholder="10046547577" class="w-full mt-1 bg-white/90 border rounded-xl px-4 py-2.5 text-sm font-mono">
+                            </label>
+                            <label class="block text-xs font-semibold text-slate-700">إلى سيريال *
+                                <input type="text" inputmode="numeric" id="sale-bulk-serial-end" oninput="updateBulkSaleRangeCount()" placeholder="10046547599" class="w-full mt-1 bg-white/90 border rounded-xl px-4 py-2.5 text-sm font-mono">
+                            </label>
                         </div>
+                        <div class="rounded-xl bg-sky-50 border border-sky-100 p-3 flex items-center justify-between text-sm">
+                            <span class="text-sky-800 font-semibold">عدد الشرائح في نطاق البيع</span>
+                            <strong id="sale-bulk-range-count" class="text-xl text-sky-700">0</strong>
+                        </div>
+                        <input type="hidden" id="sale-bulk-count" value="0">
+                        <span id="bulk-available-hint" class="text-[11px] text-sky-600 font-semibold mt-1 block">الشرائح النشطة المتاحة حالياً: <strong id="bulk-available-count">0</strong></span>
                         <div>
                             <label class="block text-xs font-semibold text-slate-700 mb-1">السعر الإجمالي المتفق عليه (SDG) *</label>
                             <input type="number" id="sale-bulk-price" oninput="calculateRemainingDebt()" placeholder="مثال: 45000" class="w-full bg-white/90 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-sky-500 shadow-sm">
@@ -1024,13 +1058,17 @@
                 <button onclick="closeAddSimModal()" class="text-slate-400 hover:text-slate-700 text-lg"><i class="fa-solid fa-times"></i></button>
             </div>
             <div class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">رقم الشريحة / السيريال الأساسي *</label>
-                    <input type="text" id="modal-sim-serial" placeholder="أدخل السيريال أو الرقم" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-sky-500 shadow-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="block text-xs font-semibold text-slate-700">بداية السيريال *
+                        <input type="text" inputmode="numeric" id="modal-sim-serial-start" oninput="updateSimRangeCount()" placeholder="10046547577" class="w-full mt-1 bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm font-mono">
+                    </label>
+                    <label class="block text-xs font-semibold text-slate-700">نهاية السيريال *
+                        <input type="text" inputmode="numeric" id="modal-sim-serial-end" oninput="updateSimRangeCount()" placeholder="10046547599" class="w-full mt-1 bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm font-mono">
+                    </label>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">الكمية المراد إضافتها *</label>
-                    <input type="number" id="modal-sim-quantity" min="1" max="500" value="1" placeholder="1" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-sky-500 shadow-sm">
+                <div class="rounded-xl bg-sky-50 border border-sky-100 p-3 flex items-center justify-between text-sm">
+                    <span class="text-sky-800 font-semibold">عدد الشرائح المحسوب تلقائياً</span>
+                    <strong id="modal-sim-range-count" class="text-xl text-sky-700">0</strong>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">التكلفة / السعر الأساسي (SDG)</label>
@@ -1346,6 +1384,7 @@
 
             const activeTab = document.getElementById(`tab-${tabId}`);
             if (activeTab) activeTab.classList.remove('hidden');
+            if (tabId === 'consumption') renderLiquidityConsumption();
 
             const activeNav = document.getElementById(`nav-${tabId}`);
             if (activeNav) {
@@ -1398,6 +1437,7 @@
                 window.state.liquidity = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
                 renderDashboardStats();
                 renderLiquidityTable();
+                renderLiquidityConsumption();
             }, (error) => console.error("Error Liquidity:", error));
 
             window.fs.onSnapshot(window.fs.collection(window.dbInstance, "debts"), (snapshot) => {
@@ -1538,6 +1578,30 @@
                     </td>
                 </tr>
             `).join('');
+        }
+
+        function renderLiquidityConsumption() {
+            const rows = (window.state.liquidity || []).filter(x => x.type === 'OUT' && x.source !== 'تحويل صادر');
+            const total = rows.reduce((sum, x) => sum + (Number(x.amount) || 0), 0);
+            if (!document.getElementById('consumption-total')) return;
+            document.getElementById('consumption-total').textContent = total.toLocaleString('ar-SD') + ' SDG';
+            document.getElementById('consumption-count').textContent = rows.length.toLocaleString('ar-SD');
+            const groups = {};
+            rows.forEach(x => {
+                const key = x.source || 'غير محدد';
+                if (!groups[key]) groups[key] = {count:0, amount:0};
+                groups[key].count++;
+                groups[key].amount += Number(x.amount) || 0;
+            });
+            const money = n => Number(n || 0).toLocaleString('ar-SD') + ' SDG';
+            document.getElementById('consumption-groups').innerHTML = Object.keys(groups).length
+                ? Object.entries(groups).sort((a,b)=>b[1].amount-a[1].amount).map(([name,g]) =>
+                    `<tr class="border-t border-slate-100"><td class="p-3 font-semibold">${name}</td><td class="p-3">${g.count}</td><td class="p-3 font-bold text-rose-600">${money(g.amount)}</td></tr>`).join('')
+                : `<tr><td colspan="3" class="text-center p-5 text-slate-400">لا توجد خصومات مسجلة</td></tr>`;
+            document.getElementById('consumption-details').innerHTML = rows.length
+                ? [...rows].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).map(x =>
+                    `<tr class="border-t border-slate-100"><td class="p-3 font-semibold">${x.source || 'غير محدد'}</td><td class="p-3 font-bold text-rose-600">${money(x.amount)}</td><td class="p-3">${x.note || '-'}</td><td class="p-3 text-xs text-slate-500">${x.createdAt?.seconds ? new Date(x.createdAt.seconds*1000).toLocaleString('ar-SD') : 'الآن'}</td></tr>`).join('')
+                : `<tr><td colspan="4" class="text-center p-5 text-slate-400">لا توجد خصومات مسجلة</td></tr>`;
         }
 
         function openAddLiquidityModal() {
@@ -1778,49 +1842,58 @@
             }).join('');
         }
 
+        function updateSimRangeCount() {
+            const start = document.getElementById('modal-sim-serial-start').value.trim();
+            const end = document.getElementById('modal-sim-serial-end').value.trim();
+            const output = document.getElementById('modal-sim-range-count');
+            if (!/^\\d+$/.test(start) || !/^\\d+$/.test(end) || start.length !== end.length) {
+                output.textContent = '—';
+                return;
+            }
+            const a = BigInt(start), b = BigInt(end);
+            const count = b >= a ? b - a + 1n : 0n;
+            output.textContent = count.toString();
+            output.className = 'text-xl ' + (count > 0n && count <= 500n ? 'text-sky-700' : 'text-rose-600');
+        }
+
         function openAddSimModal() {
             document.getElementById('add-sim-modal').classList.remove('hidden');
+            updateSimRangeCount();
         }
         function closeAddSimModal() {
             document.getElementById('add-sim-modal').classList.add('hidden');
-            document.getElementById('modal-sim-serial').value = '';
+            document.getElementById('modal-sim-serial-start').value = '';
+            document.getElementById('modal-sim-serial-end').value = '';
+            document.getElementById('modal-sim-range-count').textContent = '0';
             document.getElementById('modal-sim-cost').value = '';
-            document.getElementById('modal-sim-quantity').value = '1';
         }
 
         async function submitAddSim() {
-            const serial = document.getElementById('modal-sim-serial').value.trim();
-            const quantity = Number.parseInt(document.getElementById('modal-sim-quantity').value, 10);
+            const start = document.getElementById('modal-sim-serial-start').value.trim();
+            const end = document.getElementById('modal-sim-serial-end').value.trim();
             const cost = Number(document.getElementById('modal-sim-cost').value) || 0;
             const status = document.getElementById('modal-sim-status').value;
-
-            if (!serial) {
-                showToast('يرجى إدخال رقم الشريحة أو السيريال', 'error');
-                return;
-            }
-            if (!Number.isInteger(quantity) || quantity < 1 || quantity > 500) {
-                showToast('الكمية يجب أن تكون بين 1 و500', 'error');
-                return;
-            }
-
-            const serials = quantity === 1
-                ? [serial]
-                : Array.from({ length: quantity }, (_, i) => `${serial}-${String(i + 1).padStart(String(quantity).length, '0')}`);
-
+            if (!/^\\d+$/.test(start) || !/^\\d+$/.test(end) || start.length !== end.length)
+                return showToast('أدخل بداية ونهاية سيريال صحيحتين وبنفس عدد الخانات', 'error');
+            const first = BigInt(start), last = BigInt(end);
+            if (last < first) return showToast('نهاية السيريال لازم تكون أكبر من أو تساوي البداية', 'error');
+            const count = last - first + 1n;
+            if (count > 500n) return showToast('الدفعة الواحدة لا تتجاوز 500 شريحة', 'error');
+            const serials = Array.from({length:Number(count)}, (_,i) => (first + BigInt(i)).toString().padStart(start.length, '0'));
+            const existing = new Set((window.state.sims || []).map(x => String(x.serialNumber)));
+            const duplicate = serials.find(x => existing.has(x));
+            if (duplicate) return showToast('السيريال ' + duplicate + ' موجود مسبقاً في المخزن', 'error');
             try {
                 for (const itemSerial of serials) {
                     await window.fs.addDoc(window.fs.collection(window.dbInstance, "sims"), {
-                        serialNumber: itemSerial,
-                        cost,
-                        status,
-                        createdAt: window.fs.serverTimestamp()
+                        serialNumber: itemSerial, cost, status, createdAt: window.fs.serverTimestamp()
                     });
                 }
-                showToast(`تمت إضافة ${quantity} شريحة إلى المخزن بنجاح`);
+                showToast(`تمت إضافة ${serials.length} شريحة من ${start} إلى ${end} بنجاح`);
                 closeAddSimModal();
             } catch (err) {
                 console.error(err);
-                showToast('حدث خطأ أثناء إضافة الشرائح', 'error');
+                showToast('حدث خطأ أثناء إضافة الشرائح؛ راجع المخزن قبل إعادة المحاولة لتجنب التكرار', 'error');
             }
         }
 
@@ -1884,6 +1957,21 @@
             
             select.innerHTML = '<option value="">-- اختر شريحة نشطة من المخزن --</option>' +
                 activeSims.map(s => `<option value="${s.id}">${s.serialNumber} (التكلفة: ${s.cost} SDG)</option>`).join('');
+        }
+
+        function updateBulkSaleRangeCount() {
+            const start = document.getElementById('sale-bulk-serial-start').value.trim();
+            const end = document.getElementById('sale-bulk-serial-end').value.trim();
+            const countEl = document.getElementById('sale-bulk-range-count');
+            const hiddenCount = document.getElementById('sale-bulk-count');
+            if (!/^\\d+$/.test(start) || !/^\\d+$/.test(end) || start.length !== end.length) {
+                countEl.textContent = '—'; hiddenCount.value = '0'; return;
+            }
+            const a = BigInt(start), b = BigInt(end);
+            const count = b >= a ? b - a + 1n : 0n;
+            countEl.textContent = count.toString();
+            hiddenCount.value = count <= 5000n ? count.toString() : '0';
+            countEl.className = 'text-xl ' + (count > 0n ? 'text-sky-700' : 'text-rose-600');
         }
 
         function setSaleType(type) {
@@ -2012,7 +2100,10 @@
                     document.getElementById('sale-national-id').value = '';
                     document.getElementById('sale-single-price').value = '';
                     document.getElementById('sale-bulk-price').value = '';
-                    document.getElementById('sale-bulk-count').value = '';
+                    document.getElementById('sale-bulk-count').value = '0';
+                    document.getElementById('sale-bulk-serial-start').value = '';
+                    document.getElementById('sale-bulk-serial-end').value = '';
+                    document.getElementById('sale-bulk-range-count').textContent = '0';
                     document.getElementById('sale-payment-type').value = 'FULL';
                     toggleDebtInput();
 
@@ -2040,20 +2131,30 @@
 
                 simsToSell.push(simId);
             } else if (window.state.currentSaleType === 'BULK') {
+                const startSerial = document.getElementById('sale-bulk-serial-start').value.trim();
+                const endSerial = document.getElementById('sale-bulk-serial-end').value.trim();
                 const count = Number.parseInt(document.getElementById('sale-bulk-count').value, 10) || 0;
                 totalPrice = Number(document.getElementById('sale-bulk-price').value) || 0;
-                const activeSims = window.state.sims.filter(s => s.status === 'ACTIVE');
-
-                if (count <= 0 || count > activeSims.length) {
-                    showToast(`العدد المطلوب غير متاح. الشرائح النشطة المتوفرة: ${activeSims.length}`, 'error');
+                if (!/^\\d+$/.test(startSerial) || !/^\\d+$/.test(endSerial) || startSerial.length !== endSerial.length || count <= 0) {
+                    showToast('أدخل بداية ونهاية السيريال بشكل صحيح', 'error'); return;
+                }
+                const firstSerial = BigInt(startSerial), lastSerial = BigInt(endSerial);
+                if (lastSerial < firstSerial || lastSerial - firstSerial + 1n !== BigInt(count)) {
+                    showToast('نطاق السيريال غير صحيح؛ راجع العدد المحسوب', 'error'); return;
+                }
+                const wanted = new Set(Array.from({length:count}, (_,i)=>(firstSerial+BigInt(i)).toString().padStart(startSerial.length,'0')));
+                const matchedSims = window.state.sims.filter(sim => wanted.has(String(sim.serialNumber)) && sim.status === 'ACTIVE');
+                if (matchedSims.length !== count) {
+                    const found = new Set(matchedSims.map(sim => String(sim.serialNumber)));
+                    const missing = [...wanted].filter(serial => !found.has(serial));
+                    showToast(`بعض السيريالات غير موجودة أو غير نشطة: ${missing.slice(0,3).join('، ')}${missing.length>3?' ...':''}`, 'error');
                     return;
                 }
                 if (totalPrice <= 0) {
                     showToast('يرجى إدخال السعر الإجمالي المتفق عليه للكتلة', 'error');
                     return;
                 }
-
-                simsToSell = activeSims.slice(0, count).map(s => s.id);
+                simsToSell = matchedSims.map(sim => sim.id);
             }
 
             if (paymentType === 'FULL') {
@@ -2126,7 +2227,10 @@
                 document.getElementById('sale-national-id').value = '';
                 document.getElementById('sale-single-price').value = '';
                 document.getElementById('sale-bulk-price').value = '';
-                document.getElementById('sale-bulk-count').value = '';
+                document.getElementById('sale-bulk-count').value = '0';
+                    document.getElementById('sale-bulk-serial-start').value = '';
+                    document.getElementById('sale-bulk-serial-end').value = '';
+                    document.getElementById('sale-bulk-range-count').textContent = '0';
                 document.getElementById('sale-paid-amount').value = '';
                 document.getElementById('sale-remaining-debt').value = '0';
 
