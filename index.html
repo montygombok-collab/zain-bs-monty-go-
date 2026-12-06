@@ -937,7 +937,8 @@
                             <tr>
                                 <th class="px-4 py-3">اسم العميل / الهاتف</th>
                                 <th class="px-4 py-3">الكمية المطلوبة</th>
-                                <th class="px-4 py-3">المبلغ المستلم</th>
+                                <th class="px-4 py-3">إجمالي المدفوع</th>
+                                <th class="px-4 py-3">القيمة المتفق عليها</th>
                                 <th class="px-4 py-3">مكان الإيداع</th>
                                 <th class="px-4 py-3">الحالة</th>
                                 <th class="px-4 py-3">ملاحظات / التاريخ</th>
@@ -945,7 +946,7 @@
                             </tr>
                         </thead>
                         <tbody id="pre-orders-table-body" class="divide-y divide-slate-100">
-                            <tr><td colspan="7" class="text-center py-6 text-slate-400">جاري تحميل الطلبات المسبقة...</td></tr>
+                            <tr><td colspan="8" class="text-center py-6 text-slate-400">جاري تحميل الطلبات المسبقة...</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -972,8 +973,8 @@
                         <input type="number" id="modal-po-qty" min="1" value="1" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-indigo-500 shadow-sm">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">المبلغ المستلم مقدماً (SDG) *</label>
-                        <input type="number" id="modal-po-amount" min="1" placeholder="مثال: 5000" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-indigo-500 shadow-sm">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">الدفعة الأولى المستلمة (SDG) — يمكن أن تكون صفراً</label>
+                        <input type="number" id="modal-po-amount" min="0" value="0" placeholder="مثال: 5000" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2 text-sm text-slate-800 focus:outline-none focus:border-indigo-500 shadow-sm">
                     </div>
                 </div>
                 <div>
@@ -3084,8 +3085,8 @@
                 showToast('يرجى إدخال كمية شرائح صحيحة', 'error');
                 return;
             }
-            if (amount <= 0) {
-                showToast('يرجى إدخال المبلغ المستلم مقدماً', 'error');
+            if (amount < 0) {
+                showToast('المبلغ المبدئي لا يمكن أن يكون سالباً', 'error');
                 return;
             }
 
@@ -3100,24 +3101,24 @@
                     createdAt: window.fs.serverTimestamp()
                 });
 
-                if (destination === 'LIQUIDITY') {
+                if (amount > 0 && destination === 'LIQUIDITY') {
                     await window.fs.addDoc(window.fs.collection(window.dbInstance, "liquidity"), {
                         type: 'IN',
                         source: 'دفعة طلب مسبق (شرائح)',
                         amount: amount,
-                        note: `طلب مسبق (${qty} شريحة) - العميل: ${customer}`,
+                        note: `دفعة أولى لطلب مسبق (${qty} شريحة) - العميل: ${customer}`,
                         createdAt: window.fs.serverTimestamp()
                     });
-                } else {
+                } else if (amount > 0) {
                     await window.fs.addDoc(window.fs.collection(window.dbInstance, "treasury"), {
                         type: 'IN',
                         amount: amount,
-                        note: `دفعة طلب مسبق (${qty} شريحة) - العميل: ${customer}`,
+                        note: `دفعة أولى لطلب مسبق (${qty} شريحة) - العميل: ${customer}`,
                         createdAt: window.fs.serverTimestamp()
                     });
                 }
 
-                showToast('تم تسجيل الطلب المسبق وإضافة المبلغ للحساب بنجاح');
+                showToast(amount > 0 ? 'تم تسجيل الطلب وإضافة الدفعة للحساب بنجاح' : 'تم تسجيل الطلب دون دفعة أولى');
                 closeAddPreOrderModal();
             } catch (err) {
                 console.error("Pre-order Error:", err);
@@ -3154,6 +3155,89 @@
             } catch (err) {
                 console.error("Fulfill Pre-order Error:", err);
                 showToast('حدث خطأ أثناء إتمام التسليم', 'error');
+            }
+        }
+
+
+        async function addPreOrderPayment(poId) {
+            const po = (window.state.preOrders || []).find(p => p.id === poId);
+            if (!po || po.status !== 'PENDING') return;
+            const raw = prompt(`أدخل قيمة الدفعة الجديدة للعميل ${po.customerName} (SDG):`);
+            if (raw === null) return;
+            const payment = Number(raw);
+            if (!Number.isFinite(payment) || payment <= 0) {
+                showToast('أدخل مبلغاً صحيحاً أكبر من صفر', 'error');
+                return;
+            }
+            const destination = po.destination || 'LIQUIDITY';
+            try {
+                if (destination === 'LIQUIDITY') {
+                    await window.fs.addDoc(window.fs.collection(window.dbInstance, "liquidity"), {
+                        type: 'IN', source: 'دفعة إضافية لطلب مسبق (شرائح)', amount: payment,
+                        note: `دفعة إضافية للعميل: ${po.customerName} - الطلب ${po.qty} شريحة`,
+                        createdAt: window.fs.serverTimestamp()
+                    });
+                } else {
+                    await window.fs.addDoc(window.fs.collection(window.dbInstance, "treasury"), {
+                        type: 'IN', amount: payment,
+                        note: `دفعة إضافية لطلب مسبق للعميل: ${po.customerName} - ${po.qty} شريحة`,
+                        createdAt: window.fs.serverTimestamp()
+                    });
+                }
+                const history = Array.isArray(po.paymentHistory) ? po.paymentHistory : [];
+                history.push({ amount: payment, destination, createdAt: new Date().toISOString(), note: 'دفعة إضافية' });
+                await window.fs.updateDoc(window.fs.doc(window.dbInstance, "pre_orders", poId), {
+                    amount: (Number(po.amount) || 0) + payment,
+                    paymentHistory: history,
+                    lastPaymentAt: window.fs.serverTimestamp()
+                });
+                showToast(`تم تسجيل دفعة ${payment.toLocaleString()} SDG بنجاح`);
+            } catch (err) {
+                console.error('Add pre-order payment error:', err);
+                showToast('تعذر تسجيل الدفعة الإضافية', 'error');
+            }
+        }
+
+
+        async function editPreOrderTotalAmount(poId) {
+            const po = (window.state.preOrders || []).find(p => p.id === poId);
+            if (!po || po.status !== 'PENDING') return;
+            const raw = prompt('القيمة المتفق عليها حالياً (SDG). أدخل القيمة الجديدة:', String(po.totalAmount || 0));
+            if (raw === null) return;
+            const totalAmount = Number(raw);
+            if (!Number.isFinite(totalAmount) || totalAmount < 0) {
+                showToast('أدخل قيمة صحيحة لا تقل عن صفر', 'error');
+                return;
+            }
+            try {
+                await window.fs.updateDoc(window.fs.doc(window.dbInstance, "pre_orders", poId), {
+                    totalAmount, updatedAt: window.fs.serverTimestamp()
+                });
+                showToast('تم تعديل القيمة المتفق عليها للطلب');
+            } catch (err) {
+                console.error('Edit pre-order amount error:', err);
+                showToast('تعذر تعديل قيمة الطلب', 'error');
+            }
+        }
+
+        async function editPreOrderQty(poId) {
+            const po = (window.state.preOrders || []).find(p => p.id === poId);
+            if (!po || po.status !== 'PENDING') return;
+            const raw = prompt(`الكمية الحالية: ${po.qty}\\nأدخل الكمية الجديدة:`, String(po.qty));
+            if (raw === null) return;
+            const qty = Number.parseInt(raw, 10);
+            if (!Number.isInteger(qty) || qty < 1) {
+                showToast('أدخل كمية صحيحة لا تقل عن شريحة واحدة', 'error');
+                return;
+            }
+            try {
+                await window.fs.updateDoc(window.fs.doc(window.dbInstance, "pre_orders", poId), {
+                    qty, updatedAt: window.fs.serverTimestamp()
+                });
+                showToast('تم تعديل كمية الشرائح المطلوبة');
+            } catch (err) {
+                console.error('Edit pre-order quantity error:', err);
+                showToast('تعذر تعديل كمية الطلب', 'error');
             }
         }
 
@@ -3247,7 +3331,7 @@
             const sorted = [...list].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
 
             if (sorted.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-500">لا توجد طلبات مسبقة مسجلة حالياً</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-6 text-slate-500">لا توجد طلبات مسبقة مسجلة حالياً</td></tr>`;
                 return;
             }
 
@@ -3269,7 +3353,8 @@
                     <tr class="hover:bg-white/60 transition-all">
                         <td class="px-4 py-3 font-bold text-slate-900">${po.customerName}</td>
                         <td class="px-4 py-3 font-bold text-indigo-700">${po.qty} شريحة</td>
-                        <td class="px-4 py-3 font-bold text-emerald-700">${Number(po.amount).toLocaleString()} SDG</td>
+                        <td class="px-4 py-3 font-bold text-emerald-700">${Number(po.amount || 0).toLocaleString()} SDG</td>
+                        <td class="px-4 py-3 font-bold text-indigo-700">${Number(po.totalAmount || 0).toLocaleString()} SDG</td>
                         <td class="px-4 py-3 text-xs text-slate-600">${destLabel}</td>
                         <td class="px-4 py-3">${statusBadge}</td>
                         <td class="px-4 py-3 text-xs text-slate-500">
@@ -3278,7 +3363,16 @@
                         </td>
                         <td class="px-4 py-3 text-center">
                             ${po.status === 'PENDING' ? `
-                                <div class="flex items-center justify-center gap-2">
+                                <div class="flex flex-wrap items-center justify-center gap-2">
+                                    <button onclick="addPreOrderPayment('${po.id}')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg text-xs shadow-sm transition-all">
+                                        <i class="fa-solid fa-money-bill-wave"></i> إضافة دفعة
+                                    </button>
+                                    <button onclick="editPreOrderQty('${po.id}')" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-lg text-xs shadow-sm transition-all">
+                                        <i class="fa-solid fa-pen"></i> تعديل الكمية
+                                    </button>
+                                    <button onclick="editPreOrderTotalAmount('${po.id}')" class="px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-lg text-xs shadow-sm transition-all">
+                                        <i class="fa-solid fa-coins"></i> تعديل القيمة
+                                    </button>
                                     <button onclick="fulfillPreOrder('${po.id}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs shadow-sm transition-all">
                                         <i class="fa-solid fa-check"></i> تسليم الشريحة
                                     </button>
